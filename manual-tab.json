@@ -1173,5 +1173,51 @@
       "CV and gate pattern select faders",
       "Muted"
     ]
+  },
+  {
+    "appId": 121,
+    "title": "ES9Control",
+    "description": "MIDI/CV controller with main/cue CC switch",
+    "icon": "fader",
+    "color": "Violet",
+    "text": "ES9Control is the Control app with two additions for driving a mixer over MIDI CC, built around the Expert Sleepers ES-9: a **CC switch** button mode that moves the fader between a main and a cue CC, and **Shift + Button** to step the main CC through alternate mix destinations.\n\n#### CC switch (default button mode)\n\nThe fader value goes to the main CC (MIDI CC) while the button is lit at normal brightness. Pressing the button switches to cue: the fader value now goes to the cue CC (Button / Cue CC), the main CC and CV output are muted (CC 0, or CC 64 in the -5V to 5V range), and the button dims. Pressing again switches back: the main CC returns to the fader value and the cue CC is set to 0. This lets you volume-match channels on a cue (headphone) bus before bringing them to the main mix. With 'Store state' enabled, the cue state is saved in scenes.\n\n#### Main CC offset\n\n**Shift + Button** steps the main CC by +16 within its block of 64 CCs (0-63 or 64-127), cycling through four positions, for example 33 → 49 → 1 → 17 → 33. On the ES-9 this selects an alternate mix destination, such as its own outputs. The previous CC is set to 0 when the offset changes, and positions that would land on the cue CC are skipped. While Shift is held, the button LED shows the offset: the app color means no offset, orange means +16/+32/+48 (low/mid/high brightness), and blue means the CC wrapped below the configured one (-16/-32/-48). The offset is saved with the app state and in scenes when 'Store state' is enabled; otherwise it resets on start and on scene load.\n\n#### Everything else\n\nThe rest works like Control: **Shift + Fader** sets attenuation for both CV and CC, the curve only affects CV, and the range sets both the CV range and where mute sits. The other button modes are Mute, CC toggle, CC momentary, Invert toggle and Invert momentary, as in Control. Control's Program Change mode is not available.",
+    "channels": [
+      {
+        "jackTitle": "Output",
+        "jackDescription": "CV Output",
+        "faderTitle": "Sets CV and MIDI CC value",
+        "faderDescription": "Goes to the main CC, or the cue CC while cue is active",
+        "faderPlusShiftTitle": "Attenuation level",
+        "faderPlusShiftDescription": "Reduces the CV and CC range",
+        "fnTitle": "Main / cue switch",
+        "fnDescription": "In CC switch mode, moves the fader between main and cue CC. Other modes as in Control.",
+        "fnPlusShiftTitle": "Main CC offset",
+        "fnPlusShiftDescription": "Steps the main CC by +16 within its 64-CC block",
+        "ledTop": "Positive level indicator",
+        "ledTopPlusShift": "Attenuation level in red",
+        "ledBottom": "Negative level indicator"
+      }
+    ],
+    "params": [
+      "Curve",
+      "Range",
+      "MIDI Channel",
+      "MIDI CC",
+      "Mute on release",
+      "Invert",
+      "Color",
+      "Store state",
+      "Button mode",
+      "Button Channel",
+      "Button / Cue CC",
+      "NRPN",
+      "MIDI Out"
+    ],
+    "storage": [
+      "Level (if 'Store state' enabled)",
+      "Muted / cue active (if 'Store state' enabled)",
+      "Attenuation",
+      "Main CC offset"
+    ]
   }
 ]
