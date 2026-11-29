@@ -130,5 +130,11 @@
     "module": "es9control",
     "author": "David Brawand",
     "version": "0.1.0"
+  },
+  {
+    "appId": 122,
+    "module": "rumbler",
+    "author": "David Brawand",
+    "version": "0.1.0"
   }
 ]
