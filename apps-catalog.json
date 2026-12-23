@@ -188,13 +188,19 @@
   {
     "appId": 132,
     "module": "es9control",
-    "author": "David Brawand",
+    "author": "preciserobot",
     "version": "0.1.0"
   },
   {
     "appId": 133,
     "module": "rumbler",
-    "author": "David Brawand",
+    "author": "preciserobot",
+    "version": "0.1.0"
+  },
+  {
+    "appId": 134,
+    "module": "es9mixer",
+    "author": "preciserobot",
     "version": "0.1.0"
   }
 ]
