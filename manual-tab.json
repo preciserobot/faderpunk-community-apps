@@ -2255,5 +2255,49 @@
       "Build level",
       "Phrase length"
     ]
+  },
+  {
+    "appId": 245,
+    "title": "Foundry",
+    "description": "Drum patterns: kick, snare, hi-hat, tom",
+    "icon": "sequence-square",
+    "color": "White",
+    "text": "Foundry plays drum patterns for one instrument: kick, snare, hi-hat or tom. Add it several times to build a kit. Every pattern has written accents and ghost notes, and the jack can put out gates whose voltage follows the velocity.\n\nThe idea of one-channel techno drum players comes from Techno Kick and Techno Hi-Hat by andreyapanov.\n\n#### Patterns\n\nThe **fader** selects one of 8 two-bar patterns for the chosen instrument. A new pattern starts on the next bar.\n\n- **Kick**: 1 four to the floor, 2 with a pickup every other bar, 3 pendulum: ghost before 2 and 4, 4 off-beat push, 5 broken, 6 3-3-2, 7 half time, 8 rolling\n- **Snare**: 1 backbeat, 2 backbeat with ghosts, 3 off-beats, 4 syncopated 16ths, 5 backbeat with answers, 6 half time, 7 clave, 8 driving\n- **Hi-hat**: 1 off-beats, 2 with pickups, 3 8ths, 4 gallop, 5 16ths, 6 16ths ducking the kick, 7 3 against 4, 8 broken\n- **Tom**: 1 last off-beat of the bar, 2 call and answer, 3 rolling 16ths, 4 3 against 4, 5 tribal, 6 3-3-2 around the kick, 7 turnaround every other bar, 8 dense\n\nThe bottom LED shows the selected pattern: white, yellow, light blue and deep blue for 1 to 4, the same colours blinking for 5 to 8. It is dim until the pattern plays.\n\n#### Dynamics\n\n**Shift + Fader** sets the velocities. At the bottom every hit has full velocity. Up to the middle, accents, normal hits and ghost notes move apart until they are as written. Above the middle, velocities also vary randomly, up to about 30 either way at the top.\n\n#### Fills\n\nA fill adds hits to the last bar of every 2, 4, 8 or 16 bars ('Fill every'), getting louder towards the end. **Hold Button + Fader** sets the density in five steps, with no fills at the bottom. **Shift + Tap** requests a fill for the next bar, also with 'Fill every' off; press again to cancel. The button blinks while a fill is requested or playing.\n\n#### Jack\n\n- **Gate**: 5V on every hit\n- **Velocity gate 5V** and **Velocity gate 10V**: the gate voltage follows the velocity, up to 5V or 10V. The softest hits still reach about 2V, so they keep triggering\n- **Accents only**: 5V on accents only\n\nMIDI always plays every hit with its velocity.\n\n#### Notes\n\nWith 'Standard note' enabled, the note follows the instrument: 36 kick, 38 snare, 42 hi-hat, 45 tom. Disable it to use 'MIDI Note'. Foundry follows the clock and assumes 4/4.",
+    "channels": [
+      {
+        "jackTitle": "Gate",
+        "jackDescription": "Gate, velocity gate up to 5V or 10V, or accents only",
+        "faderTitle": "Pattern",
+        "faderDescription": "One of 8 patterns, switches on the next bar",
+        "faderPlusShiftTitle": "Dynamics",
+        "faderPlusShiftDescription": "Flat, as written, then increasingly random velocities",
+        "faderPlusFnTitle": "Fill density",
+        "faderPlusFnDescription": "Off to busiest in five steps",
+        "fnTitle": "Mute",
+        "fnDescription": "Tap to mute or unmute",
+        "fnPlusShiftTitle": "Fill",
+        "fnPlusShiftDescription": "Plays a fill on the next bar",
+        "ledTop": "Hits, brighter with velocity",
+        "ledTopPlusShift": "Dynamics in blue",
+        "ledTopPlusFn": "Fill density in red",
+        "ledBottom": "Selected pattern colour, blinking for 5 to 8, dim until it plays"
+      }
+    ],
+    "params": [
+      "Instrument",
+      "MIDI Channel",
+      "Standard note",
+      "MIDI Note",
+      "GATE %",
+      "Fill every",
+      "Jack",
+      "MIDI Out"
+    ],
+    "storage": [
+      "Pattern",
+      "Dynamics",
+      "Fill density",
+      "Mute"
+    ]
   }
 ]
