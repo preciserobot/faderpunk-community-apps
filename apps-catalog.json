@@ -187,18 +187,24 @@
   },
   {
     "appId": 132,
+    "module": "dual_function_gen",
+    "author": "sterjiu",
+    "version": "0.1.0"
+  },
+  {
+    "appId": 133,
     "module": "es9control",
     "author": "preciserobot",
     "version": "0.1.0"
   },
   {
-    "appId": 133,
+    "appId": 134,
     "module": "rumbler",
     "author": "preciserobot",
     "version": "0.1.0"
   },
   {
-    "appId": 134,
+    "appId": 135,
     "module": "es9mixer",
     "author": "preciserobot",
     "version": "0.1.0"
