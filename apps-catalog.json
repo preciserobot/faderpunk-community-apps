@@ -214,5 +214,11 @@
     "module": "tesseract",
     "author": "preciserobot",
     "version": "0.1.0"
+  },
+  {
+    "appId": 244,
+    "module": "dropzone",
+    "author": "preciserobot",
+    "version": "0.1.0"
   }
 ]

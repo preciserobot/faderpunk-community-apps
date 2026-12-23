@@ -2209,5 +2209,52 @@
       "Fader values of all three layers",
       "Active taps"
     ]
+  },
+  {
+    "appId": 244,
+    "title": "Dropzone",
+    "description": "Build and drop macro with phrase cues",
+    "icon": "fader",
+    "color": "Red",
+    "text": "Dropzone is a one-channel macro for build-ups and drops, with colour cues that count through the phrase. The fader raises the tension on up to four MIDI CCs at once, and the button drops everything back in time with the clock.\n\n#### Build\n\nThe fader moves each CC from its **Start** to its **End** value. End may be lower than Start to move a CC the other way. A CC with equal Start and End is switched off. To control CV destinations, send the CCs to a MIDI to CV converter.\n\n#### Drop\n\n**Tap** the button to arm the drop for the next bar line; tap again to cancel. A tap just after the bar line drops right away. **Hold** the button for 0.4 seconds to drop immediately. All CCs return to Start, and the fader is ignored until you pull it to the bottom.\n\n#### Phrase cues\n\nThe button LED shows where you are in the phrase. Every cue has its own rhythm as well as its own colour:\n\n- **Dim blue**: groove\n- **Yellow, slow blink**: get ready, the bar before the build\n- **Yellow, pulsing on the beat**: build\n- **Red, flashing on the beat and faster on the last one**: last bar, tap now to drop on the 1\n- **White flash**: a new phrase starts, or you dropped\n\n**Shift + Fader** sets the phrase length to 8 (white), 16 (yellow), 32 (light blue) or 64 bars (deep blue). 'Build length' sets how many bars before the end of the phrase the build starts, at most half the phrase. If the cues don't match the music, press **Shift + Button** on the 1 to realign them to the nearest beat. A clock reset also starts a new phrase. Bars are 4/4.\n\nWithout a running clock there are no cues (very dim blue), and a tap drops immediately.\n\n#### Jack\n\n**Build CV** follows the fader from 0V to +5V. **Drop trigger** sends a 5V trigger a 16th note before an armed drop, or at the moment of an immediate one. Patched to the FUNCTION input of an Ohm Force Bohm in Song mode, it queues the next kick, which starts with the first hit after the trigger. Cancelling an armed drop after its trigger has fired doesn't take the trigger back.",
+    "channels": [
+      {
+        "jackTitle": "Build CV / Drop trigger",
+        "jackDescription": "0V to +5V build level, or a trigger for the drop",
+        "faderTitle": "Build",
+        "faderDescription": "Moves all CCs from Start to End",
+        "faderPlusShiftTitle": "Phrase length",
+        "faderPlusShiftDescription": "8, 16, 32 or 64 bars",
+        "fnTitle": "Drop",
+        "fnDescription": "Tap: drop on the next bar line, tap again to cancel. Hold: drop now",
+        "fnPlusShiftTitle": "Set the 1",
+        "fnPlusShiftDescription": "Realigns the phrase to the nearest beat",
+        "ledTop": "Build level",
+        "ledTopPlusShift": "Phrase length colour",
+        "ledBottom": "Blinks white while a drop is armed, dim white until the fader is back at the bottom"
+      }
+    ],
+    "params": [
+      "MIDI Channel",
+      "CC 1",
+      "CC 1 Start",
+      "CC 1 End",
+      "CC 2",
+      "CC 2 Start",
+      "CC 2 End",
+      "CC 3",
+      "CC 3 Start",
+      "CC 3 End",
+      "CC 4",
+      "CC 4 Start",
+      "CC 4 End",
+      "Build length",
+      "Jack",
+      "MIDI Out"
+    ],
+    "storage": [
+      "Build level",
+      "Phrase length"
+    ]
   }
 ]
