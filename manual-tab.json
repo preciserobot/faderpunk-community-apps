@@ -1874,7 +1874,7 @@
     "storage": []
   },
   {
-    "appId": 133,
+    "appId": 240,
     "title": "ES9Control",
     "description": "MIDI/CV controller with main/cue CC switch",
     "icon": "fader",
@@ -1920,12 +1920,12 @@
     ]
   },
   {
-    "appId": 134,
+    "appId": 241,
     "title": "Rumbler",
     "description": "Kick-following rumble taps and CV for Bohm + Groove",
     "icon": "fader",
     "color": "Orange",
-    "text": "Rumbler turns each kick into a rumble on an Ohm Force Bohm with the Groove expander. It forwards the kick to Bohm's HIT, then fires a burst of taps into the Groove's CLOCK input, sets a level for each tap on the Groove's TAPS CV input, and sweeps the Groove's filter through its FX input. It is built for live playing: the HIT fader is an intensity macro that rides the tap levels and the filter sweep together.\n\n#### Patching\n\n- Channel 1 jack ← your kick trigger\n- Channel 2 jack → Bohm HIT\n- Channel 3 jack → Groove CLOCK\n- Channel 4 jack → Groove TAPS CV\n- Channel 5 jack → Groove FX CV\n\nOn the Groove, turn the TAP 2/3/4 knobs down so Rumbler's Taps CV sets the tap levels, and put it in an LP, HP or BP FX variation for the filter sweep. Bohm's GRV ENV setting (FALL or SUSTAIN) decides what happens after tap 4; try both.\n\n#### Timing\n\nRumbler treats the time between kicks as one beat and spaces taps at the selected fraction of it (1/8, 1/8T, 1/16, 1/16T or 1/32). The tempo is smoothed over the last three kicks, so a single missing or extra kick doesn't throw it off. A kick arriving much earlier than expected (a flam or fill) restarts the rumble without changing the tempo, and after a long pause the next interval is taken as the new tempo. For breakdowns without a steady kick, set 'Tap timing' to 'Faderpunk clock' and the beat comes from the Faderpunk clock while it runs. A new kick always cancels the taps still pending from the previous one.\n\nWith a four-on-the-floor kick and 1/16 spacing, three taps fill the gap before the next kick; use 1/32 or more taps for denser rumbles.\n\n#### Taps CV shapes\n\nThe Taps CV button cycles the level shape across the taps: decay (app color), swell (cyan), accent on odd taps (yellow) and random (pink). The fader sets how steep the shape is and Shift + fader sets the depth; the output stays within 0V to +5V.\n\n#### Filter sweep\n\nOn each rumble the Filter CV output jumps by the sweep amount and glides back to 0V over the sweep time (20 ms to 2 s, Shift + fader). The button flips the direction: closing (app color) starts high and falls, opening (blue) starts low and rises. The output is -5V to +5V; use the Groove's FX knob and attenuverter to set the resting point and depth.",
+    "text": "Rumbler turns each kick into a rumble on an Ohm Force Bohm with the Groove expander. It forwards the kick to Bohm's HIT, then fires a burst of taps into the Groove's CLOCK input, sets a level for each tap on the Groove's TAPS CV input, and sweeps the Groove's filter through its FX input. It is built for live playing: the HIT fader is an intensity macro that rides the tap levels and the filter sweep together.\n\n#### Patching\n\n- Channel 1 jack ← your kick trigger\n- Channel 2 jack → Bohm HIT\n- Channel 3 jack → Groove CLOCK\n- Channel 4 jack → Groove TAPS CV\n- Channel 5 jack → Groove FX CV\n\nOn the Groove, turn the TAP 2/3/4 knobs down so Rumbler's Taps CV sets the tap levels, and put it in an LP, HP or BP FX variation for the filter sweep. Groove's COLOR knob picks the sound source: kick repetitions (and the LENGTH knob) only work from about 3 o'clock to fully clockwise, the rest of the range is reverb, noise and grit with sub. With the TAP knobs up, Bohm's GRV ENV setting (FALL or SUSTAIN) decides what happens after tap 4.\n\nThe kick mute stops the triggers to Bohm HIT, which also restart the Groove's envelope, so the rumble can behave differently while muted. If you have the Performer, you can mute only the kick on Bohm instead: set PERF VOL to BOHM and turn down the Performer's VOL.\n\n#### Timing\n\nRumbler treats the time between kicks as one beat and spaces taps at the selected fraction of it (1/8, 1/8T, 1/16, 1/16T or 1/32). The tempo is smoothed over the last three kicks, so a single missing or extra kick doesn't throw it off. A kick arriving much earlier than expected (a flam or fill) restarts the rumble without changing the tempo, and after a long pause the next interval is taken as the new tempo. For breakdowns without a steady kick, set 'Tap timing' to 'Faderpunk clock' and the beat comes from the Faderpunk clock while it runs. A new kick always cancels the taps still pending from the previous one.\n\nWith a four-on-the-floor kick and 1/16 spacing, three taps fill the gap before the next kick; use 1/32 or more taps for denser rumbles.\n\n#### Taps CV shapes\n\nThe Taps CV button cycles the level shape across the taps: decay (app color), swell (cyan), accent on odd taps (white) and random (pink). The fader sets how steep the shape is and Shift + fader sets the depth; the output stays within 0V to +5V. It returns to 0V one tap length after the last tap, on every kick, and when the rumble is switched off.\n\n#### Filter sweep\n\nOn each rumble the Filter CV output jumps by the sweep amount and glides back to 0V over the sweep time (20 ms to 2 s, Shift + fader). The button flips the direction: closing (app color) starts high and falls, opening (blue) starts low and rises. The output is -5V to +5V; use the Groove's FX knob and attenuverter to set the resting point and depth.",
     "channels": [
       {
         "jackTitle": "Kick In",
@@ -1953,7 +1953,7 @@
         "faderTitle": "Tap spacing",
         "faderDescription": "1/8, 1/8T, 1/16, 1/16T or 1/32 of a beat",
         "faderPlusShiftTitle": "Swing",
-        "faderPlusShiftDescription": "Delays every second tap",
+        "faderPlusShiftDescription": "Delays the offbeat taps (1st, 3rd, 5th, 7th)",
         "ledTop": "Spacing; flashes white on each tap",
         "ledTopPlusShift": "Swing in red",
         "ledBottom": "Off"
@@ -1999,7 +1999,7 @@
     ]
   },
   {
-    "appId": 135,
+    "appId": 242,
     "title": "ES9Mixer",
     "description": "Seven-fader ES-9 mixer over MIDI CC",
     "icon": "fader",

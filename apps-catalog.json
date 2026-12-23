@@ -192,19 +192,19 @@
     "version": "0.1.0"
   },
   {
-    "appId": 133,
+    "appId": 240,
     "module": "es9control",
     "author": "preciserobot",
     "version": "0.1.0"
   },
   {
-    "appId": 134,
+    "appId": 241,
     "module": "rumbler",
     "author": "preciserobot",
     "version": "0.1.0"
   },
   {
-    "appId": 135,
+    "appId": 242,
     "module": "es9mixer",
     "author": "preciserobot",
     "version": "0.1.0"

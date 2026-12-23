@@ -57,6 +57,9 @@ const MIN_PERIOD_MS: u32 = 150;
 const MAX_PERIOD_MS: u32 = 2000;
 const DEFAULT_PERIOD_MS: u32 = 500;
 
+/// Gate level for HIT and CLOCK: 5V of the 10V full scale, Bohm's inputs are rated +/-5V
+const GATE_LEVEL: u16 = 2048;
+
 const LED_FLASH_MS: u64 = 30;
 /// Taps CV is set this long before its clock pulse fires
 const CV_LEAD: Duration = Duration::from_millis(1);
@@ -175,10 +178,11 @@ fn divisor(value: u16) -> u32 {
     DIVISIONS[(value as usize * DIVISIONS.len() / 4096).min(DIVISIONS.len() - 1)]
 }
 
-/// When tap `k` (1-based) fires; even taps are pushed late by the swing amount
+/// When tap `k` (1-based) fires. The kick is position 0, so the offbeats that
+/// swing pushes late are the odd taps
 fn tap_time(start: Instant, k: u8, spacing: Duration, swing: f32) -> Instant {
     let mut at = start + spacing * k as u32;
-    if k.is_multiple_of(2) {
+    if !k.is_multiple_of(2) {
         at += Duration::from_micros((spacing.as_micros() as f32 * swing) as u64);
     }
     at
@@ -261,8 +265,12 @@ pub async fn run(
     let die = app.use_die();
 
     let kick_in = app.make_in_jack(CH_KICK, Range::_0_10V).await;
-    let hit_out = app.make_gate_jack(CH_HIT, 4095).await;
-    let clock_out = app.make_gate_jack(CH_CLOCK, 4095).await;
+    let hit_out = app.make_gate_jack(CH_HIT, GATE_LEVEL).await;
+    let clock_out = app.make_gate_jack(CH_CLOCK, GATE_LEVEL).await;
+    // Gate jacks start high: a held HIT would sustain the kick, a high CLOCK would
+    // swallow the first tap
+    hit_out.set_low().await;
+    clock_out.set_low().await;
     let taps_out = app.make_out_jack(CH_TAPS, Range::_Neg5_5V).await;
     let filter_out = app.make_out_jack(CH_FILTER, Range::_Neg5_5V).await;
     taps_out.set_value(unipolar_out(0.0));
@@ -283,6 +291,8 @@ pub async fn run(
         let mut rumble: Option<Rumble> = None;
         let mut hit_off: Option<Instant> = None;
         let mut clock_off: Option<Instant> = None;
+        // When the last tap of a burst ends and Taps CV returns to 0V
+        let mut taps_off: Option<Instant> = None;
         let mut kick_flash = Instant::MIN;
         let mut hit_flash = Instant::MIN;
         let mut tap_flash = Instant::MIN;
@@ -337,6 +347,11 @@ pub async fn run(
                     hit_flash = now + Duration::from_millis(LED_FLASH_MS);
                 }
 
+                // Keep the downbeat clear of the previous burst's last tap
+                taps_level = 0.0;
+                taps_out.set_value(unipolar_out(taps_level));
+                taps_off = None;
+
                 let count = tap_count(main[CH_KICK]);
                 rumble = if rumble_on && count > 0 {
                     filter_env = 1.0;
@@ -359,6 +374,13 @@ pub async fn run(
                 clock_out.set_low().await;
                 clock_off = None;
             }
+            if !rumble_on || taps_off.is_some_and(|at| now >= at) {
+                // Groove's reverb and noise sources follow this CV, a held level drones
+                rumble = None;
+                taps_level = 0.0;
+                taps_out.set_value(unipolar_out(taps_level));
+                taps_off = None;
+            }
 
             if let Some(r) = rumble.as_mut() {
                 let at = tap_time(r.start, r.next, spacing, swing);
@@ -377,13 +399,14 @@ pub async fn run(
                 }
                 if now >= at {
                     // Keep pulses shorter than the gap so consecutive taps stay distinct
-                    let len = trig.min(spacing / 2).max(Duration::from_millis(1));
+                    let len = trig.min(spacing / 4).max(Duration::from_millis(1));
                     clock_out.set_high().await;
                     clock_off = Some(now + len);
                     tap_flash = now + Duration::from_millis(LED_FLASH_MS);
                     r.next += 1;
                 }
                 if r.next > r.count {
+                    taps_off = Some(at + spacing);
                     rumble = None;
                 }
             }
@@ -456,7 +479,7 @@ pub async fn run(
             let shape_color = match shape {
                 SHAPE_DECAY => led_color,
                 SHAPE_SWELL => Color::Cyan,
-                SHAPE_ACCENT => Color::Yellow,
+                SHAPE_ACCENT => Color::White,
                 _ => Color::Pink,
             };
             leds.set(CH_TAPS, Led::Button, shape_color, Brightness::Mid);
