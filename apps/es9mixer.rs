@@ -5,17 +5,20 @@
 //! - Shift+Fader: sets the channel's ceiling, CC 0-127. It defaults to the
 //!   "0 dB CC" param (103): above that the ES-9 mixer adds up to +6 dB, which
 //!   clips. While Shift is held the top LED shows the ceiling, fading with its
-//!   level: blue below -6 dB, yellow from -6 dB to 0 dB, red above 0 dB.
+//!   level: blue below -6 dB, white from -6 dB to 0 dB, red above 0 dB.
 //! - Button: mutes the channel (its current CC is sent 0); press again to unmute.
 //! - Shift+Button: steps the channel's CC by +16 within its 64-CC block
 //!   (4 positions), routing it to another ES-9 mix destination. The old CC keeps
 //!   its last value. The LEDs show the position in one of four colours.
+//!
+//! The top LED shows the level and blinks while the CC sent is above 0 dB.
 
 use embassy_futures::{
     join::join4,
     select::{select, select3},
 };
 use embassy_sync::{blocking_mutex::raw::NoopRawMutex, signal::Signal};
+use embassy_time::Instant;
 use heapless::Vec;
 use libfp::{
     ext::FromValue, latch::LatchLayer, utils::midi_gate, AppIcon, Brightness, Color, MidiCc,
@@ -41,6 +44,9 @@ const STEP_COLORS: [Color; 4] = [Color::White, Color::Yellow, Color::SkyBlue, Co
 /// CCs per 6 dB below 0 dB, assuming the ES-9's +6 dB spans the 24 CCs from
 /// 103 to 127. ponytail: assumed dB-linear law, measure the ES-9 if it's off.
 const CC_PER_6DB: u8 = 24;
+
+/// On and off time of the above 0 dB blink
+const BLINK_MS: u64 = 125;
 
 /// Stored ceiling meaning "not set: use the 0 dB CC param"
 const CEILING_DEFAULT: u16 = u16::MAX;
@@ -131,16 +137,25 @@ fn effective_cc(base: u8, step: u8) -> u8 {
     block + (base - block + step * 16) % 64
 }
 
-/// Ceiling LED colour: blue below -6 dB, yellow up to 0 dB, red above (clips)
+/// Ceiling LED colour: blue below -6 dB, white up to 0 dB, red above (clips)
 fn zone_color(ceiling: u16, zero_db_cc: u8) -> Color {
     let cc = (ceiling / 32) as u8;
     if cc > zero_db_cc {
         Color::Red
     } else if cc + CC_PER_6DB >= zero_db_cc {
-        Color::Yellow
+        Color::White
     } else {
         Color::Blue
     }
+}
+
+/// Dimmed top LED for a 12-bit value, at most as bright as the buttons. Starts at
+/// a visible floor, since gamma makes low levels disappear.
+fn meter_brightness(value: u16) -> Brightness {
+    if value < 32 {
+        return Brightness::Off;
+    }
+    Brightness::Custom((60 + value.min(4095) as u32 * 120 / 4095) as u8)
 }
 
 #[embassy_executor::task(pool_size = 16/CHANNELS)]
@@ -227,13 +242,18 @@ pub async fn run(
         loop {
             app.delay_millis(1).await;
             let shift = buttons.is_shift_pressed();
+            let blink_on = (Instant::now().as_millis() / BLINK_MS).is_multiple_of(2);
             let (fader, ceiling, muted, step) =
                 storage.query(|s| (s.fader, s.ceiling, s.muted, s.step));
 
             for chan in 0..CHANNELS {
                 let ceiling = ceiling_of(ceiling[chan]);
                 let cc = effective_cc(BASE_CC[chan], step[chan]);
-                let level = if muted[chan] { 0 } else { curve.at(fader[chan]) };
+                let level = if muted[chan] {
+                    0
+                } else {
+                    curve.at(fader[chan])
+                };
                 // Scale the whole fader travel to 0..=ceiling, keeping its resolution
                 let value = (level as u32 * ceiling as u32 / 4095) as u16;
                 let sent = (cc, midi_gate(value, false) as u32);
@@ -244,17 +264,20 @@ pub async fn run(
 
                 let color = STEP_COLORS[step[chan] as usize];
                 if shift {
+                    let zone = zone_color(ceiling, zero_db_cc);
                     // Ceiling in its zone colour, fading with its level as in Control
-                    leds.set(
-                        chan,
-                        Led::Top,
-                        zone_color(ceiling, zero_db_cc),
-                        Brightness::Custom((ceiling / 16) as u8),
-                    );
+                    leds.set(chan, Led::Top, zone, meter_brightness(ceiling));
                     // Every channel's destination, muted ones included
                     leds.set(chan, Led::Button, color, Brightness::Mid);
                 } else {
-                    leds.set(chan, Led::Top, color, Brightness::Custom((level / 16) as u8));
+                    // The CC as sent, blinking above 0 dB
+                    let hot = value / 32 > zero_db_cc as u16;
+                    let brightness = if hot && !blink_on {
+                        Brightness::Off
+                    } else {
+                        meter_brightness(value)
+                    };
+                    leds.set(chan, Led::Top, color, brightness);
                     if muted[chan] {
                         leds.unset(chan, Led::Button);
                     } else {

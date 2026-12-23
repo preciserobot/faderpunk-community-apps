@@ -1,7 +1,7 @@
 //! Dropzone — build and drop macro with phrase cues.
 //!
-//! - Fader: builds. Moves up to four CCs together, each from its own Start to
-//!   its own End value.
+//! - Fader: builds. Moves up to three CCs together, each on its own channel and
+//!   from its own Start to its own End value, plus the jack as rising CV.
 //! - Tap: arms the drop for the next bar line, tap again to cancel.
 //! - Hold: drops immediately.
 //! - Shift+Fader: phrase length, 8, 16, 32 or 64 bars.
@@ -29,9 +29,9 @@ use serde::{Deserialize, Serialize};
 use crate::app::{App, AppParams, AppStorage, Led, ManagedStorage, ParamStore, SceneEvent};
 
 pub const CHANNELS: usize = 1;
-pub const PARAMS: usize = 16;
+pub const PARAMS: usize = 15;
 
-const TARGETS: usize = 4;
+const TARGETS: usize = 3;
 
 const TICKS_PER_BEAT: u32 = 24;
 /// 4/4
@@ -68,7 +68,7 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     AppIcon::Fader,
 )
 .add_param(Param::MidiChannel {
-    name: "MIDI Channel",
+    name: "CC 1 Channel",
 })
 .add_param(Param::MidiCc { name: "CC 1" })
 .add_param(Param::i32 {
@@ -81,6 +81,9 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     min: 0,
     max: 127,
 })
+.add_param(Param::MidiChannel {
+    name: "CC 2 Channel",
+})
 .add_param(Param::MidiCc { name: "CC 2" })
 .add_param(Param::i32 {
     name: "CC 2 Start",
@@ -92,6 +95,9 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     min: 0,
     max: 127,
 })
+.add_param(Param::MidiChannel {
+    name: "CC 3 Channel",
+})
 .add_param(Param::MidiCc { name: "CC 3" })
 .add_param(Param::i32 {
     name: "CC 3 Start",
@@ -100,17 +106,6 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 })
 .add_param(Param::i32 {
     name: "CC 3 End",
-    min: 0,
-    max: 127,
-})
-.add_param(Param::MidiCc { name: "CC 4" })
-.add_param(Param::i32 {
-    name: "CC 4 Start",
-    min: 0,
-    max: 127,
-})
-.add_param(Param::i32 {
-    name: "CC 4 End",
     min: 0,
     max: 127,
 })
@@ -126,13 +121,13 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 
 #[derive(Clone, Copy)]
 struct Target {
+    channel: MidiChannel,
     cc: MidiCc,
     start: i32,
     end: i32,
 }
 
 pub struct Params {
-    midi_channel: MidiChannel,
     targets: [Target; TARGETS],
     build_length: usize,
     jack: usize,
@@ -145,23 +140,23 @@ impl AppParams for Params {
             return None;
         }
         Some(Self {
-            midi_channel: MidiChannel::from_value(values[0]),
             targets: core::array::from_fn(|i| Target {
-                cc: MidiCc::from_value(values[1 + i * 3]),
-                start: i32::from_value(values[2 + i * 3]),
-                end: i32::from_value(values[3 + i * 3]),
+                channel: MidiChannel::from_value(values[i * 4]),
+                cc: MidiCc::from_value(values[1 + i * 4]),
+                start: i32::from_value(values[2 + i * 4]),
+                end: i32::from_value(values[3 + i * 4]),
             }),
-            build_length: usize::from_value(values[13]),
-            jack: usize::from_value(values[14]),
-            midi_out: MidiOut::from_value(values[15]),
+            build_length: usize::from_value(values[12]),
+            jack: usize::from_value(values[13]),
+            midi_out: MidiOut::from_value(values[14]),
         })
     }
 
     fn to_values(&self) -> Vec<Value, APP_MAX_PARAMS> {
         let mut vec = Vec::new();
-        // PARAMS (16) <= APP_MAX_PARAMS, so these pushes cannot overflow
-        vec.push(self.midi_channel.into()).unwrap();
+        // PARAMS (15) <= APP_MAX_PARAMS, so these pushes cannot overflow
         for target in &self.targets {
+            vec.push(target.channel.into()).unwrap();
             vec.push(target.cc.into()).unwrap();
             vec.push(target.start.into()).unwrap();
             vec.push(target.end.into()).unwrap();
@@ -272,8 +267,8 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
         app.app_id,
         app.layout_id,
         Params {
-            midi_channel: MidiChannel::default(),
             targets: core::array::from_fn(|i| Target {
+                channel: MidiChannel::default(),
                 cc: MidiCc::from(100 + i as u8),
                 start: 0,
                 end: 127,
@@ -307,21 +302,14 @@ pub async fn run(
     params: &ParamStore<Params>,
     storage: &ManagedStorage<Storage>,
 ) {
-    let (midi_chan, targets, build_length, jack_mode, midi_out) = params.query(|p| {
-        (
-            p.midi_channel,
-            p.targets,
-            p.build_length,
-            p.jack,
-            p.midi_out,
-        )
-    });
+    let (targets, build_length, jack_mode, midi_out) =
+        params.query(|p| (p.targets, p.build_length, p.jack, p.midi_out));
     let build_bars = BUILD_BARS[build_length.min(BUILD_BARS.len() - 1)];
 
     let buttons = app.use_buttons();
     let fader = app.use_faders();
     let leds = app.use_leds();
-    let midi = app.use_midi_output(midi_out, midi_chan, false);
+    let midi = targets.map(|t| app.use_midi_output(midi_out, t.channel, false));
 
     let (cv_out, trigger_out) = if jack_mode == JACK_TRIGGER {
         let jack = app.make_gate_jack(0, GATE_LEVEL).await;
@@ -467,7 +455,7 @@ pub async fn run(
                 last_sent = [None; TARGETS];
             }
             if now >= next_send {
-                for (target, last) in targets.iter().zip(last_sent.iter_mut()) {
+                for ((target, midi), last) in targets.iter().zip(&midi).zip(&mut last_sent) {
                     // Start equal to End switches a CC off
                     if target.start == target.end {
                         continue;

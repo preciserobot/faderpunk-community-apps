@@ -2004,7 +2004,7 @@
     "description": "Seven-fader ES-9 mixer over MIDI CC",
     "icon": "fader",
     "color": "SkyBlue",
-    "text": "ES9Mixer turns seven faders into a mixer for the Expert Sleepers ES-9 over MIDI CC. Each fader drives one of the ES-9's stereo-linked inputs, on CCs 0, 2, 4, 6, 64, 66 and 68 (the paired mono channel follows through the ES-9's own configuration). The CV jacks are unused.\n\n#### Faders and mute\n\nEach fader sends its channel's current CC through the selected curve (logarithmic by default, which feels like a mixer). The full fader travel is scaled to the channel's ceiling (see below), so the fader keeps its whole resolution. The button mutes the channel: its current CC is set to 0 and the button LED goes off. Press again to unmute and the fader value is sent again.\n\n#### Ceiling (Shift + Fader)\n\nAbove 0 dB the ES-9 mixer adds up to +6 dB of gain, which can clip and distort digitally. Each channel therefore has a ceiling, CC 0–127, that sets the CC its fader reaches at the top. It defaults to the '0 dB CC' setting (103). **Shift + Fader** sets the ceiling; the fader picks up once it passes the current ceiling, so nothing jumps. While Shift is held, the top LED shows the ceiling, fading with its level as in Control, in one of three colours: **blue** below -6 dB, **yellow** from -6 dB to 0 dB, **red** above 0 dB (clipping risk). -6 dB is taken as 24 CCs below the 0 dB CC, assuming the ES-9's +6 dB spans CC 103–127.\n\n#### Mix destinations (Shift + Button)\n\n**Shift + Button** steps that channel's CC by +16 within its block of 64 CCs, cycling through four positions, for example 2 → 18 → 34 → 50 → 2, or 66 → 82 → 98 → 114 → 66. On the ES-9 this routes the channel to another mix destination. Each channel steps on its own, so channels can go to different destinations. The previous CC keeps its last value. Channels never collide: the seven base CCs all differ modulo 16.\n\nThe destination is shown in the fader and button LED colours, chosen to stay distinct with red-green colour blindness: **white** = base CC, **yellow** = +16, **light blue** = +32, **deep blue** = +48. Holding Shift lights every button in its destination colour, muted channels included, while the top LEDs switch to showing the ceiling.\n\n#### Store state\n\nWith 'Store state' enabled, fader levels, ceilings, mutes and destinations are saved and recalled with scenes; a fader that doesn't match its stored level picks up once moved past it. Otherwise the app starts from the physical fader positions, unmuted, at the base CCs and default ceilings, and scene loads reset to that.",
+    "text": "ES9Mixer turns seven faders into a mixer for the Expert Sleepers ES-9 over MIDI CC. Each fader drives one of the ES-9's stereo-linked inputs, on CCs 0, 2, 4, 6, 64, 66 and 68 (the paired mono channel follows through the ES-9's own configuration). The CV jacks are unused.\n\n#### Faders and mute\n\nEach fader sends its channel's current CC through the selected curve (logarithmic by default, which feels like a mixer). The full fader travel is scaled to the channel's ceiling (see below), so the fader keeps its whole resolution. The button mutes the channel: its current CC is set to 0 and the button LED goes off. Press again to unmute and the fader value is sent again. The top LED shows the CC value being sent, in the channel's destination colour, and **blinks** while it is above 0 dB.\n\n#### Ceiling (Shift + Fader)\n\nAbove 0 dB the ES-9 mixer adds up to +6 dB of gain, which can clip and distort digitally. Each channel therefore has a ceiling, CC 0–127, that sets the CC its fader reaches at the top. It defaults to the '0 dB CC' setting (103). **Shift + Fader** sets the ceiling; the fader picks up once it passes the current ceiling, so nothing jumps. While Shift is held, the top LED shows the ceiling, fading with its level as in Control, in one of three colours: **blue** below -6 dB, **white** from -6 dB to 0 dB, **red** above 0 dB (clipping risk). -6 dB is taken as 24 CCs below the 0 dB CC, assuming the ES-9's +6 dB spans CC 103–127.\n\n#### Mix destinations (Shift + Button)\n\n**Shift + Button** steps that channel's CC by +16 within its block of 64 CCs, cycling through four positions, for example 2 → 18 → 34 → 50 → 2, or 66 → 82 → 98 → 114 → 66. On the ES-9 this routes the channel to another mix destination. Each channel steps on its own, so channels can go to different destinations. The previous CC keeps its last value. Channels never collide: the seven base CCs all differ modulo 16.\n\nThe destination is shown in the fader and button LED colours, chosen to stay distinct with red-green colour blindness: **white** = base CC, **yellow** = +16, **light blue** = +32, **deep blue** = +48. Holding Shift lights every button in its destination colour, muted channels included, while the top LEDs switch to showing the ceiling.\n\n#### Store state\n\nWith 'Store state' enabled, fader levels, ceilings, mutes and destinations are saved and recalled with scenes; a fader that doesn't match its stored level picks up once moved past it. Otherwise the app starts from the physical fader positions, unmuted, at the base CCs and default ceilings, and scene loads reset to that.",
     "channels": [
       {
         "jackTitle": "Output",
@@ -2017,8 +2017,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
       {
@@ -2032,8 +2032,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
       {
@@ -2047,8 +2047,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
       {
@@ -2062,8 +2062,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
       {
@@ -2077,8 +2077,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
       {
@@ -2092,8 +2092,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
       {
@@ -2107,8 +2107,8 @@
         "fnDescription": "Sets the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Level, in the destination colour",
-        "ledTopPlusShift": "Ceiling: blue below -6 dB, yellow to 0 dB, red above 0 dB",
+        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       }
     ],
@@ -2216,13 +2216,13 @@
     "description": "Build and drop macro with phrase cues",
     "icon": "fader",
     "color": "Red",
-    "text": "Dropzone is a one-channel macro for build-ups and drops, with colour cues that count through the phrase. The fader raises the tension on up to four MIDI CCs at once, and the button drops everything back in time with the clock.\n\n#### Build\n\nThe fader moves each CC from its **Start** to its **End** value. End may be lower than Start to move a CC the other way. A CC with equal Start and End is switched off. To control CV destinations, send the CCs to a MIDI to CV converter.\n\n#### Drop\n\n**Tap** the button to arm the drop for the next bar line; tap again to cancel. A tap just after the bar line drops right away. **Hold** the button for 0.4 seconds to drop immediately. All CCs return to Start, and the fader is ignored until you pull it to the bottom.\n\n#### Phrase cues\n\nThe button LED shows where you are in the phrase. Every cue has its own rhythm as well as its own colour:\n\n- **Dim blue**: groove\n- **Yellow, slow blink**: get ready, the bar before the build\n- **Yellow, pulsing on the beat**: build\n- **Red, flashing on the beat and faster on the last one**: last bar, tap now to drop on the 1\n- **White flash**: a new phrase starts, or you dropped\n\n**Shift + Fader** sets the phrase length to 8 (white), 16 (yellow), 32 (light blue) or 64 bars (deep blue). 'Build length' sets how many bars before the end of the phrase the build starts, at most half the phrase. If the cues don't match the music, press **Shift + Button** on the 1 to realign them to the nearest beat. A clock reset also starts a new phrase. Bars are 4/4.\n\nWithout a running clock there are no cues (very dim blue), and a tap drops immediately.\n\n#### Jack\n\n**Build CV** follows the fader from 0V to +5V. **Drop trigger** sends a 5V trigger a 16th note before an armed drop, or at the moment of an immediate one. Patched to the FUNCTION input of an Ohm Force Bohm in Song mode, it queues the next kick, which starts with the first hit after the trigger. Cancelling an armed drop after its trigger has fired doesn't take the trigger back.",
+    "text": "Dropzone is a one-channel macro for build-ups and drops, with colour cues that count through the phrase. The fader raises the tension on up to three MIDI CCs and the jack's CV at once, and the button drops everything back in time with the clock.\n\n#### Build\n\nThe fader moves each CC from its **Start** to its **End** value. Each CC has its own MIDI channel, so the destinations can be on different devices. The jack is a further destination: its CV output rises from 0V to +5V with the fader. End may be lower than Start to move a CC the other way. A CC with equal Start and End is switched off. To control CV destinations, send the CCs to a MIDI to CV converter.\n\n#### Drop\n\n**Tap** the button to arm the drop for the next bar line; tap again to cancel. A tap just after the bar line drops right away. **Hold** the button for 0.4 seconds to drop immediately. All CCs return to Start, the build CV returns to 0V, and the fader is ignored until you pull it to the bottom.\n\n#### Phrase cues\n\nThe button LED shows where you are in the phrase. Every cue has its own rhythm as well as its own colour:\n\n- **Dim blue**: groove\n- **Yellow, slow blink**: get ready, the bar before the build\n- **Yellow, pulsing on the beat**: build\n- **Red, flashing on the beat and faster on the last one**: last bar, tap now to drop on the 1\n- **White flash**: a new phrase starts, or you dropped\n\n**Shift + Fader** sets the phrase length to 8 (white), 16 (yellow), 32 (light blue) or 64 bars (deep blue). 'Build length' sets how many bars before the end of the phrase the build starts, at most half the phrase. If the cues don't match the music, press **Shift + Button** on the 1 to realign them to the nearest beat. A clock reset also starts a new phrase. Bars are 4/4.\n\nWithout a running clock there are no cues (very dim blue), and a tap drops immediately.\n\n#### Jack\n\nThe jack is always an output. **Build CV** (default) rises with the fader from 0V to +5V and falls back to 0V on the drop. **Drop trigger** sends a 5V trigger a 16th note before an armed drop, or at the moment of an immediate one. Patched to the FUNCTION input of an Ohm Force Bohm in Song mode, it queues the next kick, which starts with the first hit after the trigger. Cancelling an armed drop after its trigger has fired doesn't take the trigger back.",
     "channels": [
       {
         "jackTitle": "Build CV / Drop trigger",
-        "jackDescription": "0V to +5V build level, or a trigger for the drop",
+        "jackDescription": "Output: rises from 0V to +5V with the build, or a trigger for the drop",
         "faderTitle": "Build",
-        "faderDescription": "Moves all CCs from Start to End",
+        "faderDescription": "Moves all CCs from Start to End and raises the jack CV",
         "faderPlusShiftTitle": "Phrase length",
         "faderPlusShiftDescription": "8, 16, 32 or 64 bars",
         "fnTitle": "Drop",
@@ -2235,19 +2235,18 @@
       }
     ],
     "params": [
-      "MIDI Channel",
+      "CC 1 Channel",
       "CC 1",
       "CC 1 Start",
       "CC 1 End",
+      "CC 2 Channel",
       "CC 2",
       "CC 2 Start",
       "CC 2 End",
+      "CC 3 Channel",
       "CC 3",
       "CC 3 Start",
       "CC 3 End",
-      "CC 4",
-      "CC 4 Start",
-      "CC 4 End",
       "Build length",
       "Jack",
       "MIDI Out"
