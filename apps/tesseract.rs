@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::{App, AppParams, AppStorage, Led, ManagedStorage, ParamStore, SceneEvent};
 
 pub const CHANNELS: usize = 4;
-pub const PARAMS: usize = 4;
+pub const PARAMS: usize = 5;
 
 const LAYERS: usize = 3;
 const LAYER_MAIN: usize = 0;
@@ -46,8 +46,10 @@ const CCS: [[u8; CHANNELS]; LAYERS] = [
 /// What a tap switches each main fader to
 const PUNCH: [u16; CHANNELS] = [4095, 0, 0, 0];
 
-/// Yellow, blue and red stay distinct with red-green colour blindness
-const LAYER_COLORS: [Color; LAYERS] = [Color::Yellow, Color::Blue, Color::Red];
+/// Filter and VCA envelope layers. The main layer's colour is a param, yellow by
+/// default: the three stay distinct with red-green colour blindness.
+const FILTER_ENV_COLOR: Color = Color::Blue;
+const VCA_ENV_COLOR: Color = Color::Red;
 
 /// A longer hold only shows the VCA layer, it isn't a tap
 const TAP_MAX: Duration = Duration::from_millis(400);
@@ -73,12 +75,28 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 .add_param(Param::bool {
     name: "Send on start",
 })
+.add_param(Param::Color {
+    name: "Color",
+    variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
+        Color::Pink,
+        Color::Violet,
+        Color::Cyan,
+        Color::Green,
+    ],
+})
 .add_param(Param::MidiOut);
 
 pub struct Params {
     midi_channel: MidiChannel,
     max_resonance: i32,
     send_on_start: bool,
+    color: Color,
     midi_out: MidiOut,
 }
 
@@ -91,16 +109,18 @@ impl AppParams for Params {
             midi_channel: MidiChannel::from_value(values[0]),
             max_resonance: i32::from_value(values[1]),
             send_on_start: bool::from_value(values[2]),
-            midi_out: MidiOut::from_value(values[3]),
+            color: Color::from_value(values[3]),
+            midi_out: MidiOut::from_value(values[4]),
         })
     }
 
     fn to_values(&self) -> Vec<Value, APP_MAX_PARAMS> {
         let mut vec = Vec::new();
-        // PARAMS (4) <= APP_MAX_PARAMS, so these pushes cannot overflow
+        // PARAMS (5) <= APP_MAX_PARAMS, so these pushes cannot overflow
         vec.push(self.midi_channel.into()).unwrap();
         vec.push(self.max_resonance.into()).unwrap();
         vec.push(self.send_on_start.into()).unwrap();
+        vec.push(self.color.into()).unwrap();
         vec.push(self.midi_out.into()).unwrap();
         vec
     }
@@ -152,6 +172,7 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
             midi_channel: MidiChannel::default(),
             max_resonance: 100,
             send_on_start: false,
+            color: Color::Yellow,
             midi_out: MidiOut::default(),
         },
     );
@@ -179,14 +200,17 @@ pub async fn run(
     params: &ParamStore<Params>,
     storage: &ManagedStorage<Storage>,
 ) {
-    let (midi_chan, max_resonance, send_on_start, midi_out) = params.query(|p| {
+    let (midi_chan, max_resonance, send_on_start, main_color, midi_out) = params.query(|p| {
         (
             p.midi_channel,
             p.max_resonance.clamp(1, 127) as u8,
             p.send_on_start,
+            p.color,
             p.midi_out,
         )
     });
+
+    let layer_colors: [Color; LAYERS] = [main_color, FILTER_ENV_COLOR, VCA_ENV_COLOR];
 
     let buttons = app.use_buttons();
     let faders = app.use_faders();
@@ -269,7 +293,7 @@ pub async fn run(
                     }
                 }
 
-                let color = LAYER_COLORS[layer];
+                let color = layer_colors[layer];
                 leds.set(
                     chan,
                     Led::Top,

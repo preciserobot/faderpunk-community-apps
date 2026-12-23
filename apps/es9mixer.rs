@@ -31,12 +31,12 @@ use libfp::{Config, Curve, Param, Value};
 use crate::app::{App, AppParams, AppStorage, Led, ManagedStorage, ParamStore, SceneEvent};
 
 pub const CHANNELS: usize = 7;
-pub const PARAMS: usize = 5;
+pub const PARAMS: usize = 9;
 
 /// Base CC per fader: the ES-9's seven stereo-linked mixer inputs
 const BASE_CC: [u8; CHANNELS] = [0, 2, 4, 6, 64, 66, 68];
 
-/// LED colour per offset step. Picked to stay distinct with red-green colour
+/// Default LED colour per offset step. Picked to stay distinct with red-green colour
 /// blindness: neutral, yellow, light blue and deep blue differ along the
 /// blue-yellow axis and in lightness, never only in red vs green.
 const STEP_COLORS: [Color; 4] = [Color::White, Color::Yellow, Color::SkyBlue, Color::Blue];
@@ -72,6 +72,66 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     min: 1,
     max: 127,
 })
+.add_param(Param::Color {
+    name: "Base CC color",
+    variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
+        Color::Pink,
+        Color::Violet,
+        Color::Cyan,
+        Color::Green,
+    ],
+})
+.add_param(Param::Color {
+    name: "CC +16 color",
+    variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
+        Color::Pink,
+        Color::Violet,
+        Color::Cyan,
+        Color::Green,
+    ],
+})
+.add_param(Param::Color {
+    name: "CC +32 color",
+    variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
+        Color::Pink,
+        Color::Violet,
+        Color::Cyan,
+        Color::Green,
+    ],
+})
+.add_param(Param::Color {
+    name: "CC +48 color",
+    variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
+        Color::Pink,
+        Color::Violet,
+        Color::Cyan,
+        Color::Green,
+    ],
+})
 .add_param(Param::MidiOut);
 
 pub struct Params {
@@ -79,6 +139,7 @@ pub struct Params {
     midi_channel: MidiChannel,
     save_state: bool,
     zero_db_cc: i32,
+    step_colors: [Color; 4],
     midi_out: MidiOut,
 }
 
@@ -92,17 +153,21 @@ impl AppParams for Params {
             midi_channel: MidiChannel::from_value(values[1]),
             save_state: bool::from_value(values[2]),
             zero_db_cc: i32::from_value(values[3]),
-            midi_out: MidiOut::from_value(values[4]),
+            step_colors: core::array::from_fn(|i| Color::from_value(values[4 + i])),
+            midi_out: MidiOut::from_value(values[8]),
         })
     }
 
     fn to_values(&self) -> Vec<Value, APP_MAX_PARAMS> {
         let mut vec = Vec::new();
-        // PARAMS (5) <= APP_MAX_PARAMS, so these pushes cannot overflow
+        // PARAMS (9) <= APP_MAX_PARAMS, so these pushes cannot overflow
         vec.push(self.curve.into()).unwrap();
         vec.push(self.midi_channel.into()).unwrap();
         vec.push(self.save_state.into()).unwrap();
         vec.push(self.zero_db_cc.into()).unwrap();
+        for color in self.step_colors {
+            vec.push(color.into()).unwrap();
+        }
         vec.push(self.midi_out.into()).unwrap();
         vec
     }
@@ -168,6 +233,7 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
             midi_channel: MidiChannel::default(),
             save_state: true,
             zero_db_cc: 103,
+            step_colors: STEP_COLORS,
             midi_out: MidiOut::default(),
         },
     );
@@ -195,12 +261,13 @@ pub async fn run(
     params: &ParamStore<Params>,
     storage: &ManagedStorage<Storage>,
 ) {
-    let (curve, midi_chan, save_state, zero_db_cc, midi_out) = params.query(|p| {
+    let (curve, midi_chan, save_state, zero_db_cc, step_colors, midi_out) = params.query(|p| {
         (
             p.curve,
             p.midi_channel,
             p.save_state,
             p.zero_db_cc.clamp(1, 127) as u8,
+            p.step_colors,
             p.midi_out,
         )
     });
@@ -262,7 +329,7 @@ pub async fn run(
                     last_sent[chan] = sent;
                 }
 
-                let color = STEP_COLORS[step[chan] as usize];
+                let color = step_colors[step[chan] as usize];
                 if shift {
                     let zone = zone_color(ceiling, zero_db_cc);
                     // Ceiling in its zone colour, fading with its level as in Control

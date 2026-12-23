@@ -29,7 +29,7 @@ use crate::app::{
 };
 
 pub const CHANNELS: usize = 1;
-pub const PARAMS: usize = 8;
+pub const PARAMS: usize = 10;
 
 const INSTRUMENTS: usize = 4;
 const PATTERN_COUNT: usize = 8;
@@ -161,6 +161,24 @@ pub static CONFIG: Config<PARAMS> = Config::new(
         "Accents only",
     ],
 })
+.add_param(Param::bool {
+    name: "Standard color",
+})
+.add_param(Param::Color {
+    name: "Color",
+    variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
+        Color::Pink,
+        Color::Violet,
+        Color::Cyan,
+        Color::Green,
+    ],
+})
 .add_param(Param::MidiOut);
 
 pub struct Params {
@@ -171,6 +189,8 @@ pub struct Params {
     gate: i32,
     fill_every: usize,
     jack: usize,
+    standard_color: bool,
+    color: Color,
     midi_out: MidiOut,
 }
 
@@ -187,13 +207,15 @@ impl AppParams for Params {
             gate: i32::from_value(values[4]),
             fill_every: usize::from_value(values[5]),
             jack: usize::from_value(values[6]),
-            midi_out: MidiOut::from_value(values[7]),
+            standard_color: bool::from_value(values[7]),
+            color: Color::from_value(values[8]),
+            midi_out: MidiOut::from_value(values[9]),
         })
     }
 
     fn to_values(&self) -> Vec<Value, APP_MAX_PARAMS> {
         let mut vec = Vec::new();
-        // PARAMS (8) <= APP_MAX_PARAMS, so these pushes cannot overflow
+        // PARAMS (10) <= APP_MAX_PARAMS, so these pushes cannot overflow
         vec.push(self.instrument.into()).unwrap();
         vec.push(self.midi_channel.into()).unwrap();
         vec.push(self.standard_note.into()).unwrap();
@@ -201,6 +223,8 @@ impl AppParams for Params {
         vec.push(self.gate.into()).unwrap();
         vec.push(self.fill_every.into()).unwrap();
         vec.push(self.jack.into()).unwrap();
+        vec.push(self.standard_color.into()).unwrap();
+        vec.push(self.color.into()).unwrap();
         vec.push(self.midi_out.into()).unwrap();
         vec
     }
@@ -302,6 +326,8 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
             gate: 50,
             fill_every: 2,
             jack: 0,
+            standard_color: true,
+            color: Color::White,
             midi_out: MidiOut::default(),
         },
     );
@@ -329,13 +355,18 @@ pub async fn run(
     params: &ParamStore<Params>,
     storage: &ManagedStorage<Storage>,
 ) {
-    let (instrument, midi_chan, note, gate_len, fill_every, jack_mode, midi_out) =
-        params.query(|p| {
+    let (instrument, midi_chan, note, gate_len, fill_every, jack_mode, color, midi_out) = params
+        .query(|p| {
             let instrument = p.instrument.min(INSTRUMENTS - 1);
             let note = if p.standard_note {
                 MidiNote::from(STANDARD_NOTES[instrument])
             } else {
                 p.note
+            };
+            let color = if p.standard_color {
+                INSTRUMENT_COLORS[instrument]
+            } else {
+                p.color
             };
             (
                 instrument,
@@ -344,6 +375,7 @@ pub async fn run(
                 gate_ticks(p.gate),
                 FILL_EVERY[p.fill_every.min(FILL_EVERY.len() - 1)],
                 p.jack,
+                color,
                 p.midi_out,
             )
         });
@@ -491,7 +523,6 @@ pub async fn run(
             // LEDs
             let (pattern, dynamics, fill, muted) =
                 storage.query(|s| (s.pattern, s.dynamics, s.fill, s.muted));
-            let color = INSTRUMENT_COLORS[instrument];
             let millis = now.as_millis();
 
             let (top, brightness) = match layer {

@@ -2004,7 +2004,7 @@
     "description": "Seven-fader ES-9 mixer over MIDI CC",
     "icon": "fader",
     "color": "SkyBlue",
-    "text": "ES9Mixer turns seven faders into a mixer for the Expert Sleepers ES-9 over MIDI CC. Each fader drives one of the ES-9's stereo-linked inputs, on CCs 0, 2, 4, 6, 64, 66 and 68 (the paired mono channel follows through the ES-9's own configuration). The CV jacks are unused.\n\n#### Faders and mute\n\nEach fader sends its channel's current CC through the selected curve (logarithmic by default, which feels like a mixer). The full fader travel is scaled to the channel's ceiling (see below), so the fader keeps its whole resolution. The button mutes the channel: its current CC is set to 0 and the button LED goes off. Press again to unmute and the fader value is sent again. The top LED shows the CC value being sent, in the channel's destination colour, and **blinks** while it is above 0 dB.\n\n#### Ceiling (Shift + Fader)\n\nAbove 0 dB the ES-9 mixer adds up to +6 dB of gain, which can clip and distort digitally. Each channel therefore has a ceiling, CC 0–127, that sets the CC its fader reaches at the top. It defaults to the '0 dB CC' setting (103). **Shift + Fader** sets the ceiling; the fader picks up once it passes the current ceiling, so nothing jumps. While Shift is held, the top LED shows the ceiling, fading with its level as in Control, in one of three colours: **blue** below -6 dB, **white** from -6 dB to 0 dB, **red** above 0 dB (clipping risk). -6 dB is taken as 24 CCs below the 0 dB CC, assuming the ES-9's +6 dB spans CC 103–127.\n\n#### Mix destinations (Shift + Button)\n\n**Shift + Button** steps that channel's CC by +16 within its block of 64 CCs, cycling through four positions, for example 2 → 18 → 34 → 50 → 2, or 66 → 82 → 98 → 114 → 66. On the ES-9 this routes the channel to another mix destination. Each channel steps on its own, so channels can go to different destinations. The previous CC keeps its last value. Channels never collide: the seven base CCs all differ modulo 16.\n\nThe destination is shown in the fader and button LED colours, chosen to stay distinct with red-green colour blindness: **white** = base CC, **yellow** = +16, **light blue** = +32, **deep blue** = +48. Holding Shift lights every button in its destination colour, muted channels included, while the top LEDs switch to showing the ceiling.\n\n#### Store state\n\nWith 'Store state' enabled, fader levels, ceilings, mutes and destinations are saved and recalled with scenes; a fader that doesn't match its stored level picks up once moved past it. Otherwise the app starts from the physical fader positions, unmuted, at the base CCs and default ceilings, and scene loads reset to that.",
+    "text": "ES9Mixer turns seven faders into a mixer for the Expert Sleepers ES-9 over MIDI CC. Each fader drives one of the ES-9's stereo-linked inputs, on CCs 0, 2, 4, 6, 64, 66 and 68 (the paired mono channel follows through the ES-9's own configuration). The CV jacks are unused.\n\n#### Faders and mute\n\nEach fader sends its channel's current CC through the selected curve (logarithmic by default, which feels like a mixer). The full fader travel is scaled to the channel's ceiling (see below), so the fader keeps its whole resolution. The button mutes the channel: its current CC is set to 0 and the button LED goes off. Press again to unmute and the fader value is sent again. The top LED shows the CC value being sent, in the channel's destination colour, and **blinks** while it is above 0 dB.\n\n#### Ceiling (Shift + Fader)\n\nAbove 0 dB the ES-9 mixer adds up to +6 dB of gain, which can clip and distort digitally. Each channel therefore has a ceiling, CC 0–127, that sets the CC its fader reaches at the top. It defaults to the '0 dB CC' setting (103). **Shift + Fader** sets the ceiling; the fader picks up once it passes the current ceiling, so nothing jumps. While Shift is held, the top LED shows the ceiling, fading with its level as in Control, in one of three colours: **blue** below -6 dB, **white** from -6 dB to 0 dB, **red** above 0 dB (clipping risk). -6 dB is taken as 24 CCs below the 0 dB CC, assuming the ES-9's +6 dB spans CC 103–127.\n\n#### Mix destinations (Shift + Button)\n\n**Shift + Button** steps that channel's CC by +16 within its block of 64 CCs, cycling through four positions, for example 2 → 18 → 34 → 50 → 2, or 66 → 82 → 98 → 114 → 66. On the ES-9 this routes the channel to another mix destination. Each channel steps on its own, so channels can go to different destinations. The previous CC keeps its last value. Channels never collide: the seven base CCs all differ modulo 16.\n\nThe destination is shown in the fader and button LED colours, chosen to stay distinct with red-green colour blindness: **white** = base CC, **yellow** = +16, **light blue** = +32, **deep blue** = +48. Each of the four colours can be changed in the settings. Holding Shift lights every button in its destination colour, muted channels included, while the top LEDs switch to showing the ceiling.\n\n#### Store state\n\nWith 'Store state' enabled, fader levels, ceilings, mutes and destinations are saved and recalled with scenes; a fader that doesn't match its stored level picks up once moved past it. Otherwise the app starts from the physical fader positions, unmuted, at the base CCs and default ceilings, and scene loads reset to that.",
     "channels": [
       {
         "jackTitle": "Output",
@@ -2117,6 +2117,10 @@
       "MIDI Channel",
       "Store state",
       "0 dB CC",
+      "Base CC color",
+      "CC +16 color",
+      "CC +32 color",
+      "CC +48 color",
       "MIDI Out"
     ],
     "storage": [
@@ -2132,7 +2136,7 @@
     "description": "Dimension MK3 filter, VCA and envelopes",
     "icon": "knob-round",
     "color": "Yellow",
-    "text": "Tesseract plays the internal filter, VCA and their envelopes of a Ziqal Dimension MK3 over MIDI CC. Four faders with three layers cover all 12 parameters. It uses the CC map of Dimension firmware 6.1.1.\n\n#### Setup\n\nIn the Dimension's configuration menu, activate the VCA Envelope and the Filter, and set a MIDI channel. Set the same channel in this app. With MIDI active, the Dimension's MIDI/SYNC input no longer accepts gates and triggers, so notes have to arrive over the same MIDI cable. The filter mode (LP, BP, HP) can only be set on the module.\n\n#### Layers\n\n- **Fader** (yellow): cutoff, resonance, filter envelope depth, VCA envelope depth\n- **Shift + Fader** (blue): filter envelope attack, decay, sustain, release\n- **Hold Button + Fader** (red): VCA envelope attack, decay, sustain, release\n\nEach fader uses its own button for the VCA layer.\n\n#### Taps\n\nA short tap on a button jumps to a punch value: filter fully open, resonance off, filter envelope off, VCA envelope depth off. The button dims while it is active, and a second tap returns to the fader value. Holding the button longer or moving the fader doesn't count as a tap.\n\n#### Resonance limit\n\nHigh resonance makes the Dimension's filter self-oscillate, which can get very loud. 'Max resonance' sets the CC value at the top of the fader (100 by default). A new limit applies the next time the resonance changes.\n\n#### Scenes and presets\n\nA scene stores all 12 values and the taps, and loading it sends them all. The Dimension doesn't report its own settings, so after loading a preset on the module the app's values no longer match until you move a fader or load a scene. For the same reason nothing is sent at startup unless 'Send on start' is enabled.",
+    "text": "Tesseract plays the internal filter, VCA and their envelopes of a Ziqal Dimension MK3 over MIDI CC. Four faders with three layers cover all 12 parameters. It uses the CC map of Dimension firmware 6.1.1.\n\n#### Setup\n\nIn the Dimension's configuration menu, activate the VCA Envelope and the Filter, and set a MIDI channel. Set the same channel in this app. With MIDI active, the Dimension's MIDI/SYNC input no longer accepts gates and triggers, so notes have to arrive over the same MIDI cable. The filter mode (LP, BP, HP) can only be set on the module.\n\n#### Layers\n\n- **Fader** (yellow): cutoff, resonance, filter envelope depth, VCA envelope depth\n- **Shift + Fader** (blue): filter envelope attack, decay, sustain, release\n- **Hold Button + Fader** (red): VCA envelope attack, decay, sustain, release\n\nEach fader uses its own button for the VCA layer. 'Color' changes the yellow of the first layer; blue and red are fixed, so pick something you can tell apart from them.\n\n#### Taps\n\nA short tap on a button jumps to a punch value: filter fully open, resonance off, filter envelope off, VCA envelope depth off. The button dims while it is active, and a second tap returns to the fader value. Holding the button longer or moving the fader doesn't count as a tap.\n\n#### Resonance limit\n\nHigh resonance makes the Dimension's filter self-oscillate, which can get very loud. 'Max resonance' sets the CC value at the top of the fader (100 by default). A new limit applies the next time the resonance changes.\n\n#### Scenes and presets\n\nA scene stores all 12 values and the taps, and loading it sends them all. The Dimension doesn't report its own settings, so after loading a preset on the module the app's values no longer match until you move a fader or load a scene. For the same reason nothing is sent at startup unless 'Send on start' is enabled.",
     "channels": [
       {
         "jackTitle": "Output",
@@ -2145,7 +2149,7 @@
         "faderPlusFnDescription": "VCA envelope attack (CC 33)",
         "fnTitle": "Filter open",
         "fnDescription": "Tap: Cutoff to maximum, tap again to return to the fader value",
-        "ledTop": "Fader value in yellow",
+        "ledTop": "Fader value in the app color",
         "ledTopPlusShift": "Filter envelope value in blue",
         "ledTopPlusFn": "VCA envelope value in red",
         "ledBottom": "Unused"
@@ -2161,7 +2165,7 @@
         "faderPlusFnDescription": "VCA envelope decay (CC 34)",
         "fnTitle": "Resonance off",
         "fnDescription": "Tap: Resonance to 0, tap again to return to the fader value",
-        "ledTop": "Fader value in yellow",
+        "ledTop": "Fader value in the app color",
         "ledTopPlusShift": "Filter envelope value in blue",
         "ledTopPlusFn": "VCA envelope value in red",
         "ledBottom": "Unused"
@@ -2177,7 +2181,7 @@
         "faderPlusFnDescription": "VCA envelope sustain (CC 35)",
         "fnTitle": "Filter env off",
         "fnDescription": "Tap: Filter env depth to 0, tap again to return to the fader value",
-        "ledTop": "Fader value in yellow",
+        "ledTop": "Fader value in the app color",
         "ledTopPlusShift": "Filter envelope value in blue",
         "ledTopPlusFn": "VCA envelope value in red",
         "ledBottom": "Unused"
@@ -2193,7 +2197,7 @@
         "faderPlusFnDescription": "VCA envelope release (CC 36)",
         "fnTitle": "VCA depth off",
         "fnDescription": "Tap: VCA env depth to 0, tap again to return to the fader value",
-        "ledTop": "Fader value in yellow",
+        "ledTop": "Fader value in the app color",
         "ledTopPlusShift": "Filter envelope value in blue",
         "ledTopPlusFn": "VCA envelope value in red",
         "ledBottom": "Unused"
@@ -2203,6 +2207,7 @@
       "MIDI Channel",
       "Max resonance",
       "Send on start",
+      "Color",
       "MIDI Out"
     ],
     "storage": [
@@ -2262,7 +2267,7 @@
     "description": "Drum patterns: kick, snare, hi-hat, tom",
     "icon": "sequence-square",
     "color": "White",
-    "text": "Foundry plays drum patterns for one instrument: kick, snare, hi-hat or tom. Add it several times to build a kit. Every pattern has written accents and ghost notes, and the jack can put out gates whose voltage follows the velocity.\n\nThe idea of one-channel techno drum players comes from Techno Kick and Techno Hi-Hat by andreyapanov.\n\n#### Patterns\n\nThe **fader** selects one of 8 two-bar patterns for the chosen instrument. A new pattern starts on the next bar.\n\n- **Kick**: 1 four to the floor, 2 with a pickup every other bar, 3 pendulum: ghost before 2 and 4, 4 off-beat push, 5 broken, 6 3-3-2, 7 half time, 8 rolling\n- **Snare**: 1 backbeat, 2 backbeat with ghosts, 3 off-beats, 4 syncopated 16ths, 5 backbeat with answers, 6 half time, 7 clave, 8 driving\n- **Hi-hat**: 1 off-beats, 2 with pickups, 3 8ths, 4 gallop, 5 16ths, 6 16ths ducking the kick, 7 3 against 4, 8 broken\n- **Tom**: 1 last off-beat of the bar, 2 call and answer, 3 rolling 16ths, 4 3 against 4, 5 tribal, 6 3-3-2 around the kick, 7 turnaround every other bar, 8 dense\n\nThe bottom LED shows the selected pattern: white, yellow, light blue and deep blue for 1 to 4, the same colours blinking for 5 to 8. It is dim until the pattern plays.\n\n#### Dynamics\n\n**Shift + Fader** sets the velocities. At the bottom every hit has full velocity. Up to the middle, accents, normal hits and ghost notes move apart until they are as written. Above the middle, velocities also vary randomly, up to about 30 either way at the top.\n\n#### Fills\n\nA fill adds hits to the last bar of every 2, 4, 8 or 16 bars ('Fill every'), getting louder towards the end. **Hold Button + Fader** sets the density in five steps, with no fills at the bottom. **Shift + Tap** requests a fill for the next bar, also with 'Fill every' off; press again to cancel. The button blinks while a fill is requested or playing.\n\n#### Jack\n\n- **Gate**: 5V on every hit\n- **Velocity gate 5V** and **Velocity gate 10V**: the gate voltage follows the velocity, up to 5V or 10V. The softest hits still reach about 2V, so they keep triggering\n- **Accents only**: 5V on accents only\n\nMIDI always plays every hit with its velocity.\n\n#### Notes\n\nWith 'Standard note' enabled, the note follows the instrument: 36 kick, 38 snare, 42 hi-hat, 45 tom. Disable it to use 'MIDI Note'. Foundry follows the clock and assumes 4/4.",
+    "text": "Foundry plays drum patterns for one instrument: kick, snare, hi-hat or tom. Add it several times to build a kit. Every pattern has written accents and ghost notes, and the jack can put out gates whose voltage follows the velocity.\n\nThe idea of one-channel techno drum players comes from Techno Kick and Techno Hi-Hat by andreyapanov.\n\n#### Patterns\n\nThe **fader** selects one of 8 two-bar patterns for the chosen instrument. A new pattern starts on the next bar.\n\n- **Kick**: 1 four to the floor, 2 with a pickup every other bar, 3 pendulum: ghost before 2 and 4, 4 off-beat push, 5 broken, 6 3-3-2, 7 half time, 8 rolling\n- **Snare**: 1 backbeat, 2 backbeat with ghosts, 3 off-beats, 4 syncopated 16ths, 5 backbeat with answers, 6 half time, 7 clave, 8 driving\n- **Hi-hat**: 1 off-beats, 2 with pickups, 3 8ths, 4 gallop, 5 16ths, 6 16ths ducking the kick, 7 3 against 4, 8 broken\n- **Tom**: 1 last off-beat of the bar, 2 call and answer, 3 rolling 16ths, 4 3 against 4, 5 tribal, 6 3-3-2 around the kick, 7 turnaround every other bar, 8 dense\n\nThe bottom LED shows the selected pattern: white, yellow, light blue and deep blue for 1 to 4, the same colours blinking for 5 to 8. It is dim until the pattern plays.\n\n#### Dynamics\n\n**Shift + Fader** sets the velocities. At the bottom every hit has full velocity. Up to the middle, accents, normal hits and ghost notes move apart until they are as written. Above the middle, velocities also vary randomly, up to about 30 either way at the top.\n\n#### Fills\n\nA fill adds hits to the last bar of every 2, 4, 8 or 16 bars ('Fill every'), getting louder towards the end. **Hold Button + Fader** sets the density in five steps, with no fills at the bottom. **Shift + Tap** requests a fill for the next bar, also with 'Fill every' off; press again to cancel. The button blinks while a fill is requested or playing.\n\n#### Jack\n\n- **Gate**: 5V on every hit\n- **Velocity gate 5V** and **Velocity gate 10V**: the gate voltage follows the velocity, up to 5V or 10V. The softest hits still reach about 2V, so they keep triggering\n- **Accents only**: 5V on accents only\n\nMIDI always plays every hit with its velocity.\n\n#### Notes\n\nWith 'Standard note' enabled, the note follows the instrument: 36 kick, 38 snare, 42 hi-hat, 45 tom. Disable it to use 'MIDI Note'. Foundry follows the clock and assumes 4/4.\n\n#### Color\n\nThe top LED and the button show the instrument's color: white kick, yellow snare, light blue hi-hat, deep blue tom. Disable 'Standard color' to pick your own with 'Color', for example to tell two tom channels apart. The pattern colors on the bottom LED stay the same.",
     "channels": [
       {
         "jackTitle": "Gate",
@@ -2291,6 +2296,8 @@
       "GATE %",
       "Fill every",
       "Jack",
+      "Standard color",
+      "Color",
       "MIDI Out"
     ],
     "storage": [
