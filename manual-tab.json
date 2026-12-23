@@ -2125,5 +2125,89 @@
       "Mutes (if 'Store state' enabled)",
       "Mix destination per channel (if 'Store state' enabled)"
     ]
+  },
+  {
+    "appId": 243,
+    "title": "Tesseract",
+    "description": "Dimension MK3 filter, VCA and envelopes",
+    "icon": "knob-round",
+    "color": "Yellow",
+    "text": "Tesseract plays the internal filter, VCA and their envelopes of a Ziqal Dimension MK3 over MIDI CC. Four faders with three layers cover all 12 parameters. It uses the CC map of Dimension firmware 6.1.1.\n\n#### Setup\n\nIn the Dimension's configuration menu, activate the VCA Envelope and the Filter, and set a MIDI channel. Set the same channel in this app. With MIDI active, the Dimension's MIDI/SYNC input no longer accepts gates and triggers, so notes have to arrive over the same MIDI cable. The filter mode (LP, BP, HP) can only be set on the module.\n\n#### Layers\n\n- **Fader** (yellow): cutoff, resonance, filter envelope depth, VCA envelope depth\n- **Shift + Fader** (blue): filter envelope attack, decay, sustain, release\n- **Hold Button + Fader** (red): VCA envelope attack, decay, sustain, release\n\nEach fader uses its own button for the VCA layer.\n\n#### Taps\n\nA short tap on a button jumps to a punch value: filter fully open, resonance off, filter envelope off, VCA envelope depth off. The button dims while it is active, and a second tap returns to the fader value. Holding the button longer or moving the fader doesn't count as a tap.\n\n#### Resonance limit\n\nHigh resonance makes the Dimension's filter self-oscillate, which can get very loud. 'Max resonance' sets the CC value at the top of the fader (100 by default). A new limit applies the next time the resonance changes.\n\n#### Scenes and presets\n\nA scene stores all 12 values and the taps, and loading it sends them all. The Dimension doesn't report its own settings, so after loading a preset on the module the app's values no longer match until you move a fader or load a scene. For the same reason nothing is sent at startup unless 'Send on start' is enabled.",
+    "channels": [
+      {
+        "jackTitle": "Output",
+        "jackDescription": "Unused",
+        "faderTitle": "Cutoff",
+        "faderDescription": "CC 26",
+        "faderPlusShiftTitle": "Filter Attack",
+        "faderPlusShiftDescription": "Filter envelope attack (CC 29)",
+        "faderPlusFnTitle": "VCA Attack",
+        "faderPlusFnDescription": "VCA envelope attack (CC 33)",
+        "fnTitle": "Filter open",
+        "fnDescription": "Tap: Cutoff to maximum, tap again to return to the fader value",
+        "ledTop": "Fader value in yellow",
+        "ledTopPlusShift": "Filter envelope value in blue",
+        "ledTopPlusFn": "VCA envelope value in red",
+        "ledBottom": "Unused"
+      },
+      {
+        "jackTitle": "Output",
+        "jackDescription": "Unused",
+        "faderTitle": "Resonance",
+        "faderDescription": "CC 27, limited by 'Max resonance'",
+        "faderPlusShiftTitle": "Filter Decay",
+        "faderPlusShiftDescription": "Filter envelope decay (CC 30)",
+        "faderPlusFnTitle": "VCA Decay",
+        "faderPlusFnDescription": "VCA envelope decay (CC 34)",
+        "fnTitle": "Resonance off",
+        "fnDescription": "Tap: Resonance to 0, tap again to return to the fader value",
+        "ledTop": "Fader value in yellow",
+        "ledTopPlusShift": "Filter envelope value in blue",
+        "ledTopPlusFn": "VCA envelope value in red",
+        "ledBottom": "Unused"
+      },
+      {
+        "jackTitle": "Output",
+        "jackDescription": "Unused",
+        "faderTitle": "Filter env depth",
+        "faderDescription": "CC 28",
+        "faderPlusShiftTitle": "Filter Sustain",
+        "faderPlusShiftDescription": "Filter envelope sustain (CC 31)",
+        "faderPlusFnTitle": "VCA Sustain",
+        "faderPlusFnDescription": "VCA envelope sustain (CC 35)",
+        "fnTitle": "Filter env off",
+        "fnDescription": "Tap: Filter env depth to 0, tap again to return to the fader value",
+        "ledTop": "Fader value in yellow",
+        "ledTopPlusShift": "Filter envelope value in blue",
+        "ledTopPlusFn": "VCA envelope value in red",
+        "ledBottom": "Unused"
+      },
+      {
+        "jackTitle": "Output",
+        "jackDescription": "Unused",
+        "faderTitle": "VCA env depth",
+        "faderDescription": "CC 37",
+        "faderPlusShiftTitle": "Filter Release",
+        "faderPlusShiftDescription": "Filter envelope release (CC 32)",
+        "faderPlusFnTitle": "VCA Release",
+        "faderPlusFnDescription": "VCA envelope release (CC 36)",
+        "fnTitle": "VCA depth off",
+        "fnDescription": "Tap: VCA env depth to 0, tap again to return to the fader value",
+        "ledTop": "Fader value in yellow",
+        "ledTopPlusShift": "Filter envelope value in blue",
+        "ledTopPlusFn": "VCA envelope value in red",
+        "ledBottom": "Unused"
+      }
+    ],
+    "params": [
+      "MIDI Channel",
+      "Max resonance",
+      "Send on start",
+      "MIDI Out"
+    ],
+    "storage": [
+      "Fader values of all three layers",
+      "Active taps"
+    ]
   }
 ]

@@ -208,5 +208,11 @@
     "module": "es9mixer",
     "author": "preciserobot",
     "version": "0.1.0"
+  },
+  {
+    "appId": 243,
+    "module": "tesseract",
+    "author": "preciserobot",
+    "version": "0.1.0"
   }
 ]
