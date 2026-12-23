@@ -61,6 +61,13 @@ const DEFAULT_PERIOD_MS: u32 = 500;
 const GATE_LEVEL: u16 = 2048;
 
 const LED_FLASH_MS: u64 = 30;
+/// Level LEDs stay below the flashes (Mid, 180), full brightness is glaring
+const LEVEL_BRIGHTNESS: f32 = 120.0;
+/// Fixed, so no 'Color' choice can hide the shape or the direction
+const SHAPE_COLORS: [Color; SHAPE_COUNT as usize] =
+    [Color::White, Color::Yellow, Color::SkyBlue, Color::Blue];
+const CLOSING_COLOR: Color = Color::White;
+const OPENING_COLOR: Color = Color::Blue;
 /// Taps CV is set this long before its clock pulse fires
 const CV_LEAD: Duration = Duration::from_millis(1);
 
@@ -75,19 +82,21 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     variants: &["Kick tempo", "Faderpunk clock"],
 })
 .add_param(Param::i32 {
-    name: "Trigger length (ms)",
+    name: "Gate length (ms)",
     min: 1,
     max: 50,
 })
 .add_param(Param::Color {
     name: "Color",
     variants: &[
-        Color::Orange,
-        Color::Red,
+        Color::White,
         Color::Yellow,
+        Color::SkyBlue,
+        Color::Blue,
+        Color::Red,
+        Color::Orange,
         Color::Pink,
         Color::Violet,
-        Color::Blue,
         Color::Cyan,
         Color::Green,
     ],
@@ -168,6 +177,10 @@ fn median3(values: [u32; 3]) -> u32 {
 
 fn fraction(value: u16) -> f32 {
     value as f32 / 4095.0
+}
+
+fn level_brightness(level: f32) -> Brightness {
+    Brightness::Custom((level.clamp(0.0, 1.0) * LEVEL_BRIGHTNESS) as u8)
 }
 
 fn tap_count(value: u16) -> u8 {
@@ -421,40 +434,40 @@ pub async fn run(
             let shift = buttons.is_shift_pressed();
             let flash = |until: Instant| now < until;
 
-            let count_brightness = Brightness::Custom((main[CH_KICK] / 16) as u8);
+            let count_brightness = level_brightness(fraction(main[CH_KICK]));
             if flash(kick_flash) {
-                leds.set(CH_KICK, Led::Top, led_color, Brightness::High);
+                leds.set(CH_KICK, Led::Top, led_color, Brightness::Mid);
             } else {
                 leds.set(CH_KICK, Led::Top, led_color, count_brightness);
             }
             if flash(hit_flash) {
-                leds.set(CH_HIT, Led::Top, Color::White, Brightness::High);
+                leds.set(CH_HIT, Led::Top, Color::White, Brightness::Mid);
             } else {
-                let b = Brightness::Custom((main[CH_HIT] / 16) as u8);
+                let b = level_brightness(fraction(main[CH_HIT]));
                 leds.set(CH_HIT, Led::Top, led_color, b);
             }
 
             for chan in [CH_CLOCK, CH_TAPS, CH_FILTER] {
                 if shift {
-                    let b = Brightness::Custom((alt[chan] / 16) as u8);
+                    let b = level_brightness(fraction(alt[chan]));
                     leds.set(chan, Led::Top, Color::Red, b);
                     leds.unset(chan, Led::Bottom);
                 }
             }
             if !shift {
                 if flash(tap_flash) {
-                    leds.set(CH_CLOCK, Led::Top, Color::White, Brightness::High);
+                    leds.set(CH_CLOCK, Led::Top, Color::White, Brightness::Mid);
                 } else {
-                    let b = Brightness::Custom((main[CH_CLOCK] / 16) as u8);
+                    let b = level_brightness(fraction(main[CH_CLOCK]));
                     leds.set(CH_CLOCK, Led::Top, led_color, b);
                 }
                 leds.unset(CH_CLOCK, Led::Bottom);
 
-                let b = Brightness::Custom((taps_level * 255.0) as u8);
+                let b = level_brightness(taps_level);
                 leds.set(CH_TAPS, Led::Top, led_color, b);
                 leds.unset(CH_TAPS, Led::Bottom);
 
-                let b = Brightness::Custom((filter_level.abs() * 255.0) as u8);
+                let b = level_brightness(filter_level.abs());
                 if filter_level >= 0.0 {
                     leds.set(CH_FILTER, Led::Top, led_color, b);
                     leds.unset(CH_FILTER, Led::Bottom);
@@ -476,14 +489,13 @@ pub async fn run(
                 leds.unset(CH_HIT, Led::Button);
             }
             leds.unset(CH_CLOCK, Led::Button);
-            let shape_color = match shape {
-                SHAPE_DECAY => led_color,
-                SHAPE_SWELL => Color::Cyan,
-                SHAPE_ACCENT => Color::White,
-                _ => Color::Pink,
-            };
+            let shape_color = SHAPE_COLORS[(shape % SHAPE_COUNT) as usize];
             leds.set(CH_TAPS, Led::Button, shape_color, Brightness::Mid);
-            let direction_color = if closing { led_color } else { Color::Blue };
+            let direction_color = if closing {
+                CLOSING_COLOR
+            } else {
+                OPENING_COLOR
+            };
             leds.set(CH_FILTER, Led::Button, direction_color, Brightness::Mid);
         }
     };
@@ -499,11 +511,8 @@ pub async fn run(
 
         loop {
             let chan = faders.wait_for_any_change().await;
-            let shift = buttons.is_shift_pressed();
-            if shift && !HAS_ALT[chan] {
-                continue;
-            }
-            let layer = LatchLayer::from(shift);
+            // Without a Shift layer the fader keeps working while Shift is held
+            let layer = LatchLayer::from(buttons.is_shift_pressed() && HAS_ALT[chan]);
             let target = match layer {
                 LatchLayer::Main => storage.query(|s| s.main[chan]),
                 _ => storage.query(|s| s.alt[chan]),

@@ -59,6 +59,9 @@ const RESEND_AFTER: Duration = Duration::from_millis(50);
 /// Fader positions up to here count as the bottom
 const FADER_BOTTOM: u16 = 50;
 
+/// Full brightness is glaring, stay at the level of `Brightness::Mid`
+const MAX_BRIGHTNESS: u8 = 180;
+
 const JACK_TRIGGER: usize = 1;
 
 pub static CONFIG: Config<PARAMS> = Config::new(
@@ -70,7 +73,9 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 .add_param(Param::MidiChannel {
     name: "CC 1 Channel",
 })
-.add_param(Param::MidiCc { name: "CC 1" })
+.add_param(Param::MidiCc {
+    name: "CC 1 Number",
+})
 .add_param(Param::i32 {
     name: "CC 1 Start",
     min: 0,
@@ -84,7 +89,9 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 .add_param(Param::MidiChannel {
     name: "CC 2 Channel",
 })
-.add_param(Param::MidiCc { name: "CC 2" })
+.add_param(Param::MidiCc {
+    name: "CC 2 Number",
+})
 .add_param(Param::i32 {
     name: "CC 2 Start",
     min: 0,
@@ -98,7 +105,9 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 .add_param(Param::MidiChannel {
     name: "CC 3 Channel",
 })
-.add_param(Param::MidiCc { name: "CC 3" })
+.add_param(Param::MidiCc {
+    name: "CC 3 Number",
+})
 .add_param(Param::i32 {
     name: "CC 3 Start",
     min: 0,
@@ -243,13 +252,13 @@ fn cue(pos: u32, bars: u32, build_bars: u32) -> Cue {
 fn cue_led(pos: u32, bars: u32, build_bars: u32) -> (Color, u8) {
     let in_beat = pos % TICKS_PER_BEAT;
     if pos < TICKS_PER_BEAT / 2 {
-        return (Color::White, 255);
+        return (Color::White, MAX_BRIGHTNESS);
     }
-    let on = |lit: bool| if lit { 255 } else { 0 };
+    let on = |lit: bool| if lit { MAX_BRIGHTNESS } else { 0 };
     match cue(pos, bars, build_bars) {
         Cue::Groove => (Color::Blue, 80),
         Cue::Ready => (Color::Yellow, on((pos / TICKS_PER_BEAT).is_multiple_of(2))),
-        Cue::Build => (Color::Yellow, (255 - in_beat * 9) as u8),
+        Cue::Build => (Color::Yellow, MAX_BRIGHTNESS - in_beat as u8 * 6),
         // Beats, then 16ths on the last one
         Cue::LastBar if pos % TICKS_PER_BAR < 3 * TICKS_PER_BEAT => (Color::Red, on(in_beat < 12)),
         Cue::LastBar => (Color::Red, on(in_beat % 6 < 3)),
@@ -269,7 +278,8 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
         Params {
             targets: core::array::from_fn(|i| Target {
                 channel: MidiChannel::default(),
-                cc: MidiCc::from(100 + i as u8),
+                // 100 is one of ES9Mixer's CCs
+                cc: MidiCc::from(101 + i as u8),
                 start: 0,
                 end: 127,
             }),
@@ -386,7 +396,10 @@ pub async fn run(
                 } else if !down {
                     press = None;
                     match pressed_tick {
-                        _ if armed.is_some() => armed = None,
+                        _ if armed.is_some() => {
+                            armed = None;
+                            triggered = false;
+                        }
                         Some(t) if tick.is_some() => {
                             armed = Some(drop_tick(t, offset));
                             triggered = false;
@@ -474,15 +487,16 @@ pub async fn run(
             let index = phrase_index(phrase);
             let bars = PHRASE_BARS[index];
             if shift {
-                leds.set(0, Led::Top, PHRASE_COLORS[index], Brightness::High);
+                leds.set(0, Led::Top, PHRASE_COLORS[index], Brightness::Mid);
             } else {
-                let brightness = Brightness::Custom((level / 16) as u8);
+                let brightness =
+                    Brightness::Custom((level as u32 * MAX_BRIGHTNESS as u32 / 4095) as u8);
                 leds.set(0, Led::Top, Color::Yellow, brightness);
             }
 
             if armed.is_some() {
                 let lit = (now.as_millis() / 80).is_multiple_of(2);
-                let brightness = Brightness::Custom(if lit { 255 } else { 0 });
+                let brightness = Brightness::Custom(if lit { MAX_BRIGHTNESS } else { 0 });
                 leds.set(0, Led::Bottom, Color::White, brightness);
             } else if locked && value > FADER_BOTTOM {
                 leds.set(0, Led::Bottom, Color::White, Brightness::Custom(60));
@@ -491,7 +505,7 @@ pub async fn run(
             }
 
             let (color, brightness) = if now < drop_flash {
-                (Color::White, 255)
+                (Color::White, MAX_BRIGHTNESS)
             } else if let Some(t) = tick {
                 cue_led(phrase_pos(t, offset, bars), bars, build_bars)
             } else {

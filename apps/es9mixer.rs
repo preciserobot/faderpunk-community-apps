@@ -6,7 +6,7 @@
 //!   "0 dB CC" param (103): above that the ES-9 mixer adds up to +6 dB, which
 //!   clips. While Shift is held the top LED shows the ceiling, fading with its
 //!   level: blue below -6 dB, white from -6 dB to 0 dB, red above 0 dB.
-//! - Button: mutes the channel (its current CC is sent 0); press again to unmute.
+//! - Button: mutes the channel (its current CC fades to 0); press again to unmute.
 //! - Shift+Button: steps the channel's CC by +16 within its 64-CC block
 //!   (4 positions), routing it to another ES-9 mix destination. The old CC keeps
 //!   its last value. The LEDs show the position in one of four colours.
@@ -18,11 +18,11 @@ use embassy_futures::{
     select::{select, select3},
 };
 use embassy_sync::{blocking_mutex::raw::NoopRawMutex, signal::Signal};
-use embassy_time::Instant;
+use embassy_time::{Duration, Instant};
 use heapless::Vec;
 use libfp::{
-    ext::FromValue, latch::LatchLayer, utils::midi_gate, AppIcon, Brightness, Color, MidiCc,
-    MidiChannel, MidiOut, APP_MAX_PARAMS,
+    ext::FromValue, latch::LatchLayer, AppIcon, Brightness, Color, MidiCc, MidiChannel, MidiOut,
+    APP_MAX_PARAMS,
 };
 use serde::{Deserialize, Serialize};
 
@@ -47,6 +47,13 @@ const CC_PER_6DB: u8 = 24;
 
 /// On and off time of the above 0 dB blink
 const BLINK_MS: u64 = 125;
+
+/// Mute and unmute fade, to avoid clicks
+const FADE_MS: u16 = 30;
+/// One CC at most per interval: a full MIDI queue discards messages silently
+const SEND_INTERVAL: Duration = Duration::from_millis(2);
+/// Button brightness of a muted channel while Shift is held
+const MUTED_BRIGHTNESS: Brightness = Brightness::Custom(60);
 
 /// Stored ceiling meaning "not set: use the 0 dB CC param"
 const CEILING_DEFAULT: u16 = u16::MAX;
@@ -73,7 +80,7 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     max: 127,
 })
 .add_param(Param::Color {
-    name: "Base CC color",
+    name: "CC +0 color",
     variants: &[
         Color::White,
         Color::Yellow,
@@ -202,6 +209,37 @@ fn effective_cc(base: u8, step: u8) -> u8 {
     block + (base - block + step * 16) % 64
 }
 
+/// Next mute gain (0..=4095), called every millisecond
+fn fade(gain: u16, muted: bool) -> u16 {
+    let step = 4095 / FADE_MS + 1;
+    if muted {
+        gain.saturating_sub(step)
+    } else {
+        (gain + step).min(4095)
+    }
+}
+
+/// CC and 12-bit value to send next, if any. `last` is the CC and 7-bit value sent
+/// before. A muted channel that changes its CC mid-fade leaves the old one at 0.
+fn next_cc(last: Option<(u8, u16)>, out: (u8, u16), muted: bool) -> Option<(u8, u16)> {
+    match last {
+        Some((cc, value)) if muted && cc != out.0 && value != 0 => Some((cc, 0)),
+        _ => (last != Some((out.0, out.1 / 32))).then_some(out),
+    }
+}
+
+/// Without 'Store state', start from the physical faders, unmuted, no offsets,
+/// default ceilings
+fn reset(app: &App<CHANNELS>, storage: &ManagedStorage<Storage>) {
+    let faders = app.use_faders();
+    storage.modify(|s| {
+        *s = Storage {
+            fader: core::array::from_fn(|chan| faders.get_value_at(chan)),
+            ..Storage::default()
+        }
+    });
+}
+
 /// Ceiling LED colour: blue below -6 dB, white up to 0 dB, red above (clips)
 fn zone_color(ceiling: u16, zero_db_cc: u8) -> Color {
     let cc = (ceiling / 32) as u8;
@@ -241,6 +279,10 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
 
     param_store.load().await;
     storage.load().await;
+    // Not in `run`, which restarts on every settings change
+    if !param_store.query(|p| p.save_state) {
+        reset(&app, &storage);
+    }
 
     let app_loop = async {
         loop {
@@ -286,56 +328,47 @@ pub async fn run(
     let leds = app.use_leds();
     let midi = app.use_midi_output(midi_out, midi_chan, false);
 
-    // Without 'Store state', start from the physical faders, unmuted, no offsets,
-    // default ceilings
-    let reset = || {
-        storage.modify(|s| {
-            for chan in 0..CHANNELS {
-                s.fader[chan] = faders.get_value_at(chan);
-            }
-            s.ceiling = [CEILING_DEFAULT; CHANNELS];
-            s.muted = [false; CHANNELS];
-            s.step = [0; CHANNELS];
-        })
-    };
-    if !save_state {
-        reset();
-    }
-
     let output_loop = async {
         // (cc, 7-bit value) last sent per channel
-        let mut last_sent = [(u8::MAX, u32::MAX); CHANNELS];
+        let mut last_sent: [Option<(u8, u16)>; CHANNELS] = [None; CHANNELS];
+        let mut gain = storage.query(|s| s.muted.map(|muted| if muted { 0 } else { 4095 }));
+        let mut send_chan = 0;
+        let mut next_send = Instant::now();
 
         loop {
             app.delay_millis(1).await;
+            let now = Instant::now();
             let shift = buttons.is_shift_pressed();
-            let blink_on = (Instant::now().as_millis() / BLINK_MS).is_multiple_of(2);
+            let blink_on = (now.as_millis() / BLINK_MS).is_multiple_of(2);
             let (fader, ceiling, muted, step) =
                 storage.query(|s| (s.fader, s.ceiling, s.muted, s.step));
 
+            let mut out = [(0u8, 0u16); CHANNELS];
             for chan in 0..CHANNELS {
                 let ceiling = ceiling_of(ceiling[chan]);
                 let cc = effective_cc(BASE_CC[chan], step[chan]);
-                let level = if muted[chan] {
+                gain[chan] = if muted[chan] && last_sent[chan].is_some_and(|(last, _)| last != cc) {
                     0
                 } else {
-                    curve.at(fader[chan])
+                    fade(gain[chan], muted[chan])
                 };
                 // Scale the whole fader travel to 0..=ceiling, keeping its resolution
-                let value = (level as u32 * ceiling as u32 / 4095) as u16;
-                let sent = (cc, midi_gate(value, false) as u32);
-                if last_sent[chan] != sent {
-                    midi.send_cc(MidiCc::from(cc), value).await;
-                    last_sent[chan] = sent;
-                }
+                let level = curve.at(fader[chan]) as u32 * ceiling as u32 / 4095;
+                let value = (level * gain[chan] as u32 / 4095) as u16;
+                out[chan] = (cc, value);
 
                 let color = step_colors[step[chan] as usize];
                 if shift {
                     let zone = zone_color(ceiling, zero_db_cc);
                     // Ceiling in its zone colour, fading with its level as in Control
                     leds.set(chan, Led::Top, zone, meter_brightness(ceiling));
-                    // Every channel's destination, muted ones included
-                    leds.set(chan, Led::Button, color, Brightness::Mid);
+                    // Every channel's destination, dimmed when muted
+                    let brightness = if muted[chan] {
+                        MUTED_BRIGHTNESS
+                    } else {
+                        Brightness::Mid
+                    };
+                    leds.set(chan, Led::Button, color, brightness);
                 } else {
                     // The CC as sent, blinking above 0 dB
                     let hot = value / 32 > zero_db_cc as u16;
@@ -349,6 +382,20 @@ pub async fn run(
                         leds.unset(chan, Led::Button);
                     } else {
                         leds.set(chan, Led::Button, color, Brightness::Mid);
+                    }
+                }
+            }
+
+            if now >= next_send {
+                // Take turns, so one moving fader can't hold up the others
+                for _ in 0..CHANNELS {
+                    let chan = send_chan;
+                    send_chan = (send_chan + 1) % CHANNELS;
+                    if let Some((cc, value)) = next_cc(last_sent[chan], out[chan], muted[chan]) {
+                        midi.send_cc(MidiCc::from(cc), value).await;
+                        last_sent[chan] = Some((cc, value / 32));
+                        next_send = now + SEND_INTERVAL;
+                        break;
                     }
                 }
             }
@@ -392,7 +439,7 @@ pub async fn run(
                 SceneEvent::LoadScene(scene) => {
                     storage.load_from_scene(scene).await;
                     if !save_state {
-                        reset();
+                        reset(app, storage);
                     }
                 }
                 SceneEvent::SaveScene(scene) => storage.save_to_scene(scene).await,

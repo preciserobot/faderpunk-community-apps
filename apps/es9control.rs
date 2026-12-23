@@ -4,8 +4,8 @@
 //! - Button mode "CC switch": the button swaps the fader value between the main
 //!   CC and the cue CC. The active CC follows the fader, the other one gets 0.
 //! - Shift+Button (any mode): steps the main CC by +16 within its 64-CC block
-//!   (4 positions), selecting an alternate ES-9 mix destination. The old CC is
-//!   sent 0 on change. Positions that would land on the cue CC are skipped.
+//!   (4 positions), selecting an alternate ES-9 mix destination. The old CC
+//!   keeps its last value, as in ES9Mixer. Positions that would land on the cue CC are skipped.
 
 use embassy_futures::{
     join::join4,
@@ -45,7 +45,7 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     AppIcon::Fader,
 )
 .add_param(Param::Curve {
-    name: "Curve",
+    name: "CV curve",
     variants: &[Curve::Linear, Curve::Logarithmic, Curve::Exponential],
 })
 .add_param(Param::Range {
@@ -63,14 +63,16 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 .add_param(Param::Color {
     name: "Color",
     variants: &[
+        Color::White,
+        Color::Yellow,
+        Color::SkyBlue,
         Color::Blue,
-        Color::Green,
-        Color::Rose,
+        Color::Red,
         Color::Orange,
-        Color::Cyan,
         Color::Pink,
         Color::Violet,
-        Color::Yellow,
+        Color::Cyan,
+        Color::Green,
     ],
 })
 .add_param(Param::bool {
@@ -88,7 +90,7 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     ],
 })
 .add_param(Param::MidiChannel {
-    name: "Button Channel",
+    name: "Button MIDI Channel",
 })
 .add_param(Param::MidiCc {
     name: "Button / Cue CC",
@@ -185,23 +187,8 @@ fn effective_midi_cc(base: MidiCc, step: u8) -> MidiCc {
     MidiCc::from(block_base + new_offset)
 }
 
-/// Button LED while Shift is held: app color = no offset, orange = up, blue = wrapped down
-fn offset_led_indicator(
-    base: MidiCc,
-    effective: MidiCc,
-    configured_color: Color,
-) -> (Color, Brightness) {
-    let delta = effective.as_u16() as i16 - base.as_u16() as i16;
-    match delta {
-        16 => (Color::Orange, Brightness::Low),
-        32 => (Color::Orange, Brightness::Mid),
-        48 => (Color::Orange, Brightness::High),
-        -16 => (Color::Blue, Brightness::Low),
-        -32 => (Color::Blue, Brightness::Mid),
-        -48 => (Color::Blue, Brightness::High),
-        _ => (configured_color, Brightness::Mid),
-    }
-}
+/// Button LED per offset step while Shift is held, as in ES9Mixer
+const STEP_COLORS: [Color; 4] = [Color::White, Color::Yellow, Color::SkyBlue, Color::Blue];
 
 #[embassy_executor::task(pool_size = 16/CHANNELS)]
 pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMutex, bool>) {
@@ -229,6 +216,13 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
 
     param_store.load().await;
     storage.load().await;
+    // Not in `run`, which restarts on every settings change
+    if !param_store.query(|p| p.save_state) {
+        storage.modify(|s| {
+            s.muted = false;
+            s.cc_offset_step = 0;
+        });
+    }
 
     let app_loop = async {
         loop {
@@ -294,10 +288,6 @@ pub async fn run(
     let inv_state = app.make_global(false);
     // Button currently held, for the momentary modes' LED
     let held = app.make_global(false);
-
-    if !save_state {
-        storage.modify(|s| s.cc_offset_step = 0);
-    }
 
     let bipolar = range.is_bipolar();
 
@@ -388,11 +378,9 @@ pub async fn run(
             let out_val = out.value();
             jack.set_value(out_val);
 
-            // On a CC offset change, zero the previous main CC and resend on the new one
+            // On a CC offset change, leave the previous main CC as it is and send on the new one
             let cc_offset_step = storage.query(|s| s.cc_offset_step);
             if cc_offset_step != last_cc_offset_step {
-                let old_cc = effective_midi_cc(midi_cc, last_cc_offset_step);
-                midi.send_cc(old_cc, 0).await;
                 last_cc_offset_step = cc_offset_step;
                 last_midi = u32::MAX;
             }
@@ -478,8 +466,8 @@ pub async fn run(
 
             // Button LED: CC offset indicator while Shift is held, mode state otherwise
             if latch_active_layer == LatchLayer::Alt {
-                let (color, brightness) = offset_led_indicator(midi_cc, active_cc, led_color);
-                leds.set(0, Led::Button, color, brightness);
+                let color = STEP_COLORS[(cc_offset_step % 4) as usize];
+                leds.set(0, Led::Button, color, Brightness::Mid);
             } else {
                 let (lit, brightness) = match button_mode {
                     MODE_CC_MOMENTARY => (held.get(), Brightness::Mid),
@@ -584,7 +572,10 @@ pub async fn run(
                         let muted = storage.query(|s| s.muted);
                         muted_glob.set(muted);
                     } else {
-                        storage.modify(|s| s.cc_offset_step = 0);
+                        storage.modify(|s| {
+                            s.muted = muted_glob.get();
+                            s.cc_offset_step = 0;
+                        });
                     }
                 }
                 SceneEvent::SaveScene(scene) => storage.save_to_scene(scene).await,

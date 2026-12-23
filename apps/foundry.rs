@@ -8,8 +8,10 @@
 //! - Tap: mute. Shift+Tap: fill on the next bar.
 //!
 //! To add an instrument, append to `Instrument` param variants, `PATTERNS`,
-//! `FILLS`, `STANDARD_NOTES` and `INSTRUMENT_COLORS`. Never reorder: the
+//! `FILLS`, `DEFAULT_NOTES` and `INSTRUMENT_COLORS`. Never reorder: the
 //! instrument is stored by index.
+
+use core::cell::Cell;
 
 use embassy_futures::{
     join::join3,
@@ -29,7 +31,7 @@ use crate::app::{
 };
 
 pub const CHANNELS: usize = 1;
-pub const PARAMS: usize = 10;
+pub const PARAMS: usize = 9;
 
 const INSTRUMENTS: usize = 4;
 const PATTERN_COUNT: usize = 8;
@@ -97,11 +99,24 @@ const FILLS: [[u8; BAR_STEPS]; INSTRUMENTS] = [
 ];
 
 /// General MIDI: bass drum, snare, closed hi-hat, low tom
-const STANDARD_NOTES: [u8; INSTRUMENTS] = [36, 38, 42, 45];
+const DEFAULT_NOTES: [u8; INSTRUMENTS] = [36, 38, 42, 45];
 
 /// White, yellow, light blue and deep blue differ without telling red from green
 const INSTRUMENT_COLORS: [Color; INSTRUMENTS] =
     [Color::White, Color::Yellow, Color::SkyBlue, Color::Blue];
+/// Choices of the 'Color' param after "Instrument default", in the same order
+const COLOR_CHOICES: [Color; 10] = [
+    Color::White,
+    Color::Yellow,
+    Color::SkyBlue,
+    Color::Blue,
+    Color::Red,
+    Color::Orange,
+    Color::Pink,
+    Color::Violet,
+    Color::Cyan,
+    Color::Green,
+];
 /// Patterns 1-4, and again blinking for 5-8
 const PATTERN_COLORS: [Color; 4] = [Color::White, Color::Yellow, Color::SkyBlue, Color::Blue];
 
@@ -110,6 +125,10 @@ const ACCENT: u16 = 4095;
 const NORMAL: u16 = 3120;
 const GHOST: u16 = 1520;
 const MIN_VELOCITY: u16 = 320;
+
+/// Middle of the dynamics fader: the pattern as written, with some room to hit it
+const AS_WRITTEN: u16 = 2048;
+const AS_WRITTEN_ZONE: u16 = 100;
 
 /// Bars between automatic fills, 0 is never
 const FILL_EVERY: [u64; 5] = [0, 2, 4, 8, 16];
@@ -140,7 +159,7 @@ pub static CONFIG: Config<PARAMS> = Config::new(
     name: "MIDI Channel",
 })
 .add_param(Param::bool {
-    name: "Standard note",
+    name: "Default note",
 })
 .add_param(Param::MidiNote { name: "MIDI Note" })
 .add_param(Param::i32 {
@@ -161,22 +180,20 @@ pub static CONFIG: Config<PARAMS> = Config::new(
         "Accents only",
     ],
 })
-.add_param(Param::bool {
-    name: "Standard color",
-})
-.add_param(Param::Color {
+.add_param(Param::Enum {
     name: "Color",
     variants: &[
-        Color::White,
-        Color::Yellow,
-        Color::SkyBlue,
-        Color::Blue,
-        Color::Red,
-        Color::Orange,
-        Color::Pink,
-        Color::Violet,
-        Color::Cyan,
-        Color::Green,
+        "Instrument default",
+        "White",
+        "Yellow",
+        "Light blue",
+        "Blue",
+        "Red",
+        "Orange",
+        "Pink",
+        "Violet",
+        "Cyan",
+        "Green",
     ],
 })
 .add_param(Param::MidiOut);
@@ -184,46 +201,45 @@ pub static CONFIG: Config<PARAMS> = Config::new(
 pub struct Params {
     instrument: usize,
     midi_channel: MidiChannel,
-    standard_note: bool,
+    default_note: bool,
     note: MidiNote,
     gate: i32,
     fill_every: usize,
     jack: usize,
-    standard_color: bool,
-    color: Color,
+    /// 0 is the instrument's default, then `COLOR_CHOICES`
+    color: usize,
     midi_out: MidiOut,
 }
 
 impl AppParams for Params {
     fn from_values(values: &[Value]) -> Option<Self> {
-        if values.len() < PARAMS {
+        // Exact, so settings saved by the version with 10 params aren't misread
+        if values.len() != PARAMS {
             return None;
         }
         Some(Self {
             instrument: usize::from_value(values[0]),
             midi_channel: MidiChannel::from_value(values[1]),
-            standard_note: bool::from_value(values[2]),
+            default_note: bool::from_value(values[2]),
             note: MidiNote::from_value(values[3]),
             gate: i32::from_value(values[4]),
             fill_every: usize::from_value(values[5]),
             jack: usize::from_value(values[6]),
-            standard_color: bool::from_value(values[7]),
-            color: Color::from_value(values[8]),
-            midi_out: MidiOut::from_value(values[9]),
+            color: usize::from_value(values[7]),
+            midi_out: MidiOut::from_value(values[8]),
         })
     }
 
     fn to_values(&self) -> Vec<Value, APP_MAX_PARAMS> {
         let mut vec = Vec::new();
-        // PARAMS (10) <= APP_MAX_PARAMS, so these pushes cannot overflow
+        // PARAMS (9) <= APP_MAX_PARAMS, so these pushes cannot overflow
         vec.push(self.instrument.into()).unwrap();
         vec.push(self.midi_channel.into()).unwrap();
-        vec.push(self.standard_note.into()).unwrap();
+        vec.push(self.default_note.into()).unwrap();
         vec.push(self.note.into()).unwrap();
         vec.push(self.gate.into()).unwrap();
         vec.push(self.fill_every.into()).unwrap();
         vec.push(self.jack.into()).unwrap();
-        vec.push(self.standard_color.into()).unwrap();
         vec.push(self.color.into()).unwrap();
         vec.push(self.midi_out.into()).unwrap();
         vec
@@ -286,6 +302,15 @@ fn step_hit(
     }
 }
 
+/// Dynamics fader value with the zone around the middle snapped to it
+fn snap_dynamics(value: u16) -> u16 {
+    if value.abs_diff(AS_WRITTEN) <= AS_WRITTEN_ZONE {
+        AS_WRITTEN
+    } else {
+        value
+    }
+}
+
 /// Applies the dynamics fader to a written velocity. `random` is 0..=4095.
 fn play_velocity(written: u16, dynamics: u16, random: u16) -> u16 {
     let contrast = dynamics.min(2048) as i32;
@@ -321,13 +346,12 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
         Params {
             instrument: 0,
             midi_channel: MidiChannel::default(),
-            standard_note: true,
+            default_note: true,
             note: MidiNote::from(36),
             gate: 50,
             fill_every: 2,
             jack: 0,
-            standard_color: true,
-            color: Color::White,
+            color: 0,
             midi_out: MidiOut::default(),
         },
     );
@@ -336,10 +360,13 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
     param_store.load().await;
     storage.load().await;
 
+    // Note sounding when a settings change restarts `run`, and where it was sent
+    let sounding: Cell<Option<(MidiNote, MidiChannel, MidiOut)>> = Cell::new(None);
+
     let app_loop = async {
         loop {
             select3(
-                run(&app, &param_store, &storage),
+                run(&app, &param_store, &storage, &sounding),
                 param_store.param_handler(),
                 storage.saver_task(),
             )
@@ -354,20 +381,21 @@ pub async fn run(
     app: &App<CHANNELS>,
     params: &ParamStore<Params>,
     storage: &ManagedStorage<Storage>,
+    sounding: &Cell<Option<(MidiNote, MidiChannel, MidiOut)>>,
 ) {
     let (instrument, midi_chan, note, gate_len, fill_every, jack_mode, color, midi_out) = params
         .query(|p| {
             let instrument = p.instrument.min(INSTRUMENTS - 1);
-            let note = if p.standard_note {
-                MidiNote::from(STANDARD_NOTES[instrument])
+            let note = if p.default_note {
+                MidiNote::from(DEFAULT_NOTES[instrument])
             } else {
                 p.note
             };
-            let color = if p.standard_color {
-                INSTRUMENT_COLORS[instrument]
-            } else {
-                p.color
-            };
+            let color = p
+                .color
+                .checked_sub(1)
+                .and_then(|i| COLOR_CHOICES.get(i).copied())
+                .unwrap_or(INSTRUMENT_COLORS[instrument]);
             (
                 instrument,
                 p.midi_channel,
@@ -389,6 +417,11 @@ pub async fn run(
 
     let jack = app.make_out_jack(0, Range::_0_10V).await;
     jack.set_value(0);
+    if let Some((note, channel, out)) = sounding.take() {
+        app.use_midi_output(out, channel, false)
+            .send_note_off(note)
+            .await;
+    }
 
     let playing_pattern = app.make_global(pattern_index(storage.query(|s| s.pattern)));
     let fill_requested = app.make_global(false);
@@ -400,6 +433,8 @@ pub async fn run(
     let sequencer = async {
         // Tick on which the sounding hit ends
         let mut note_off: Option<u64> = None;
+        // The playing fill was requested, not automatic
+        let mut requested = false;
 
         loop {
             match clock.wait_for_event(ClockDivision::_1).await {
@@ -408,6 +443,7 @@ pub async fn run(
                         note_off = None;
                         jack.set_value(0);
                         midi.send_note_off(note).await;
+                        sounding.set(None);
                     }
                     if !tick.is_multiple_of(STEP_TICKS) {
                         continue;
@@ -422,27 +458,28 @@ pub async fn run(
                         let due = fill_every > 0
                             && fill_density(fill) > 0
                             && (bar + 1).is_multiple_of(fill_every);
-                        fill_playing.set(due || fill_requested.get());
+                        // Taken now, so a request during this fill is for the next bar
+                        requested = fill_requested.get();
+                        fill_requested.set(false);
+                        fill_playing.set(due || requested);
                     }
                     // A requested fill is always audible, even at density 0
                     let density = fill_playing.get().then(|| {
                         let density = fill_density(fill);
-                        if fill_requested.get() {
+                        if requested {
                             density.max(2)
                         } else {
                             density
                         }
                     });
-                    if step % BAR_STEPS == BAR_STEPS - 1 && fill_playing.get() {
-                        fill_requested.set(false);
-                    }
 
                     let hit = step_hit(instrument, playing_pattern.get(), step, density);
                     if let (Some((written, accent)), false) = (hit, muted) {
-                        let velocity = play_velocity(written, dynamics, die.roll());
+                        let velocity = play_velocity(written, snap_dynamics(dynamics), die.roll());
                         if let Some(level) = jack_level(jack_mode, velocity, accent) {
                             jack.set_value(level);
                         }
+                        sounding.set(Some((note, midi_chan, midi_out)));
                         midi.send_note_on(note, velocity).await;
                         note_off = Some(tick + gate_len);
                         hit_velocity.set(velocity);
@@ -453,6 +490,7 @@ pub async fn run(
                     if note_off.take().is_some() {
                         jack.set_value(0);
                         midi.send_note_off(note).await;
+                        sounding.set(None);
                     }
                     fill_playing.set(false);
                 }
@@ -478,7 +516,7 @@ pub async fn run(
             if down && !was_down {
                 if shift {
                     // Again cancels it, as long as it isn't playing yet
-                    fill_requested.set(!fill_requested.get() || fill_playing.get());
+                    fill_requested.set(!fill_requested.get());
                 } else {
                     press = Some((now, value));
                     tap = true;
@@ -526,12 +564,14 @@ pub async fn run(
             let millis = now.as_millis();
 
             let (top, brightness) = match layer {
-                LatchLayer::Main if now < hit_until.get() => (color, 60 + hit_velocity.get() / 21),
+                LatchLayer::Main if now < hit_until.get() => (color, 60 + hit_velocity.get() / 35),
                 LatchLayer::Main => (color, 0),
-                LatchLayer::Alt => (Color::Blue, dynamics / 16),
-                LatchLayer::Third => (Color::Red, fill_density(fill) as u16 * 60),
+                // White marks the middle, where velocities are as written
+                LatchLayer::Alt if snap_dynamics(dynamics) == AS_WRITTEN => (Color::White, 120),
+                LatchLayer::Alt => (Color::Blue, dynamics / 23),
+                LatchLayer::Third => (Color::Red, fill_density(fill) as u16 * 45),
             };
-            let brightness = Brightness::Custom(brightness.min(255) as u8);
+            let brightness = Brightness::Custom(brightness.min(180) as u8);
             leds.set(0, Led::Top, top, brightness);
 
             // Selected pattern: blinking for 5-8, dim until it plays

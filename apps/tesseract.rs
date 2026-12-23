@@ -9,7 +9,9 @@
 //!   VCA depth 0) and back to the fader value.
 //!
 //! The Dimension doesn't report its settings, so CCs are only sent when a value
-//! changes, when a scene loads, or at startup if 'Send on start' is enabled.
+//! or 'Max resonance' changes, when a scene loads, or at startup if 'Send on start' is enabled.
+
+use core::cell::Cell;
 
 use embassy_futures::{
     join::join,
@@ -50,6 +52,10 @@ const PUNCH: [u16; CHANNELS] = [4095, 0, 0, 0];
 /// default: the three stay distinct with red-green colour blindness.
 const FILTER_ENV_COLOR: Color = Color::Blue;
 const VCA_ENV_COLOR: Color = Color::Red;
+
+/// Full brightness is glaring, stay at the level of `Brightness::Mid`
+const MAX_BRIGHTNESS: u32 = 180;
+const PUNCHED_BRIGHTNESS: Brightness = Brightness::Custom(60);
 
 /// A longer hold only shows the VCA layer, it isn't a tap
 const TAP_MAX: Duration = Duration::from_millis(400);
@@ -181,10 +187,13 @@ pub async fn wrapper(app: App<CHANNELS>, exit_signal: &'static Signal<NoopRawMut
     param_store.load().await;
     storage.load().await;
 
+    // Limit in use before a settings change restarted `run`, None at startup
+    let last_max_resonance = Cell::new(None);
+
     let app_loop = async {
         loop {
             select3(
-                run(&app, &param_store, &storage),
+                run(&app, &param_store, &storage, &last_max_resonance),
                 param_store.param_handler(),
                 storage.saver_task(),
             )
@@ -199,6 +208,7 @@ pub async fn run(
     app: &App<CHANNELS>,
     params: &ParamStore<Params>,
     storage: &ManagedStorage<Storage>,
+    last_max_resonance: &Cell<Option<u8>>,
 ) {
     let (midi_chan, max_resonance, send_on_start, main_color, midi_out) = params.query(|p| {
         (
@@ -244,6 +254,13 @@ pub async fn run(
         let mut last_sent: [[Option<u16>; CHANNELS]; LAYERS] = core::array::from_fn(|layer| {
             core::array::from_fn(|chan| Some(midi_gate(current[layer][chan], false)))
         });
+        // A new limit applies right away: it protects against loud self-oscillation
+        if last_max_resonance
+            .replace(Some(max_resonance))
+            .is_some_and(|last| last != max_resonance)
+        {
+            last_sent[LAYER_MAIN][CH_RESONANCE] = None;
+        }
         let mut send_idx = 0;
         let mut next_send = Instant::now();
 
@@ -298,12 +315,12 @@ pub async fn run(
                     chan,
                     Led::Top,
                     color,
-                    Brightness::Custom((shown / 16) as u8),
+                    Brightness::Custom((shown.min(4095) as u32 * MAX_BRIGHTNESS / 4095) as u8),
                 );
                 let brightness = if punched {
-                    Brightness::Low
+                    PUNCHED_BRIGHTNESS
                 } else {
-                    Brightness::High
+                    Brightness::Mid
                 };
                 leds.set(chan, Led::Button, color, brightness);
             }

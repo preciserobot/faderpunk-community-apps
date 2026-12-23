@@ -1879,7 +1879,7 @@
     "description": "MIDI/CV controller with main/cue CC switch",
     "icon": "fader",
     "color": "Violet",
-    "text": "ES9Control is the Control app with two additions for driving a mixer over MIDI CC, built around the Expert Sleepers ES-9: a **CC switch** button mode that moves the fader between a main and a cue CC, and **Shift + Button** to step the main CC through alternate mix destinations.\n\n#### CC switch (default button mode)\n\nThe fader value goes to the main CC (MIDI CC) while the button is lit at normal brightness. Pressing the button switches to cue: the fader value now goes to the cue CC (Button / Cue CC), the main CC and CV output are muted (CC 0, or CC 64 in the -5V to 5V range), and the button dims. Pressing again switches back: the main CC returns to the fader value and the cue CC is set to 0. This lets you volume-match channels on a cue (headphone) bus before bringing them to the main mix. With 'Store state' enabled, the cue state is saved in scenes.\n\n#### Main CC offset\n\n**Shift + Button** steps the main CC by +16 within its block of 64 CCs (0-63 or 64-127), cycling through four positions, for example 33 → 49 → 1 → 17 → 33. On the ES-9 this selects an alternate mix destination, such as its own outputs. The previous CC is set to 0 when the offset changes, and positions that would land on the cue CC are skipped. While Shift is held, the button LED shows the offset: the app color means no offset, orange means +16/+32/+48 (low/mid/high brightness), and blue means the CC wrapped below the configured one (-16/-32/-48). The offset is saved with the app state and in scenes when 'Store state' is enabled; otherwise it resets on start and on scene load.\n\n#### Everything else\n\nThe rest works like Control: **Shift + Fader** sets attenuation for both CV and CC, the curve only affects CV, and the range sets both the CV range and where mute sits. The other button modes are Mute, CC toggle, CC momentary, Invert toggle and Invert momentary, as in Control. Control's Program Change mode is not available.",
+    "text": "ES9Control is the Control app with two additions for driving a mixer over MIDI CC, built around the Expert Sleepers ES-9: a **CC switch** button mode that moves the fader between a main and a cue CC, and **Shift + Button** to step the main CC through alternate mix destinations.\n\n#### CC switch (default button mode)\n\nThe fader value goes to the main CC (MIDI CC) while the button is lit at normal brightness. Pressing the button switches to cue: the fader value now goes to the cue CC (Button / Cue CC), the main CC and CV output are muted (CC 0, or CC 64 in the -5V to 5V range), and the button dims. Pressing again switches back: the main CC returns to the fader value and the cue CC is set to 0. This lets you volume-match channels on a cue (headphone) bus before bringing them to the main mix. With 'Store state' enabled, the cue state is saved in scenes.\n\n#### Main CC offset\n\n**Shift + Button** steps the main CC by +16 within its block of 64 CCs (0-63 or 64-127), cycling through four positions, for example 33 → 49 → 1 → 17 → 33. On the ES-9 this selects an alternate mix destination, such as its own outputs. The previous CC keeps its last value when the offset changes, as in ES9Mixer, and positions that would land on the cue CC are skipped. While Shift is held, the button LED shows the position in ES9Mixer's colors: white = MIDI CC as set, yellow = +16, light blue = +32, deep blue = +48. The offset is saved with the app state and in scenes when 'Store state' is enabled; otherwise it resets on start and on scene load.\n\n#### Everything else\n\nThe rest works like Control: **Shift + Fader** sets attenuation for both CV and CC, 'CV curve' only affects the CV output, not the CC, and the range sets both the CV range and where mute sits. The other button modes are Mute, CC toggle, CC momentary, Invert toggle and Invert momentary, as in Control. Control's Program Change mode is not available. Without 'Store state', the app starts unmuted on the main CC.\n\n#### CC clashes\n\nThe default CCs overlap with ES9Mixer and Tesseract. Use another MIDI channel or other CCs if you run them together.",
     "channels": [
       {
         "jackTitle": "Output",
@@ -1898,7 +1898,7 @@
       }
     ],
     "params": [
-      "Curve",
+      "CV curve",
       "Range",
       "MIDI Channel",
       "MIDI CC",
@@ -1907,7 +1907,7 @@
       "Color",
       "Store state",
       "Button mode",
-      "Button Channel",
+      "Button MIDI Channel",
       "Button / Cue CC",
       "NRPN",
       "MIDI Out"
@@ -1925,7 +1925,7 @@
     "description": "Kick-following rumble taps and CV for Bohm + Groove",
     "icon": "fader",
     "color": "Orange",
-    "text": "Rumbler turns each kick into a rumble on an Ohm Force Bohm with the Groove expander. It forwards the kick to Bohm's HIT, then fires a burst of taps into the Groove's CLOCK input, sets a level for each tap on the Groove's TAPS CV input, and sweeps the Groove's filter through its FX input. It is built for live playing: the HIT fader is an intensity macro that rides the tap levels and the filter sweep together.\n\n#### Patching\n\n- Channel 1 jack ← your kick trigger\n- Channel 2 jack → Bohm HIT\n- Channel 3 jack → Groove CLOCK\n- Channel 4 jack → Groove TAPS CV\n- Channel 5 jack → Groove FX CV\n\nOn the Groove, turn the TAP 2/3/4 knobs down so Rumbler's Taps CV sets the tap levels, and put it in an LP, HP or BP FX variation for the filter sweep. Groove's COLOR knob picks the sound source: kick repetitions (and the LENGTH knob) only work from about 3 o'clock to fully clockwise, the rest of the range is reverb, noise and grit with sub. With the TAP knobs up, Bohm's GRV ENV setting (FALL or SUSTAIN) decides what happens after tap 4.\n\nThe kick mute stops the triggers to Bohm HIT, which also restart the Groove's envelope, so the rumble can behave differently while muted. If you have the Performer, you can mute only the kick on Bohm instead: set PERF VOL to BOHM and turn down the Performer's VOL.\n\n#### Timing\n\nRumbler treats the time between kicks as one beat and spaces taps at the selected fraction of it (1/8, 1/8T, 1/16, 1/16T or 1/32). The tempo is smoothed over the last three kicks, so a single missing or extra kick doesn't throw it off. A kick arriving much earlier than expected (a flam or fill) restarts the rumble without changing the tempo, and after a long pause the next interval is taken as the new tempo. For breakdowns without a steady kick, set 'Tap timing' to 'Faderpunk clock' and the beat comes from the Faderpunk clock while it runs. A new kick always cancels the taps still pending from the previous one.\n\nWith a four-on-the-floor kick and 1/16 spacing, three taps fill the gap before the next kick; use 1/32 or more taps for denser rumbles.\n\n#### Taps CV shapes\n\nThe Taps CV button cycles the level shape across the taps: decay (app color), swell (cyan), accent on odd taps (white) and random (pink). The fader sets how steep the shape is and Shift + fader sets the depth; the output stays within 0V to +5V. It returns to 0V one tap length after the last tap, on every kick, and when the rumble is switched off.\n\n#### Filter sweep\n\nOn each rumble the Filter CV output jumps by the sweep amount and glides back to 0V over the sweep time (20 ms to 2 s, Shift + fader). The button flips the direction: closing (app color) starts high and falls, opening (blue) starts low and rises. The output is -5V to +5V; use the Groove's FX knob and attenuverter to set the resting point and depth.",
+    "text": "Rumbler turns each kick into a rumble on an Ohm Force Bohm with the Groove expander. It forwards the kick to Bohm's HIT, then fires a burst of taps into the Groove's CLOCK input, sets a level for each tap on the Groove's TAPS CV input, and sweeps the Groove's filter through its FX input. It is built for live playing: the HIT fader is an intensity macro that rides the tap levels and the filter sweep together.\n\n#### Patching\n\n- Channel 1 jack ← your kick trigger\n- Channel 2 jack → Bohm HIT\n- Channel 3 jack → Groove CLOCK\n- Channel 4 jack → Groove TAPS CV\n- Channel 5 jack → Groove FX CV\n\nOn the Groove, turn the TAP 2/3/4 knobs down so Rumbler's Taps CV sets the tap levels, and put it in an LP, HP or BP FX variation for the filter sweep. Groove's COLOR knob picks the sound source: kick repetitions (and the LENGTH knob) only work from about 3 o'clock to fully clockwise, the rest of the range is reverb, noise and grit with sub. With the TAP knobs up, Bohm's GRV ENV setting (FALL or SUSTAIN) decides what happens after tap 4.\n\nThe kick mute stops the triggers to Bohm HIT, which also restart the Groove's envelope, so the rumble can behave differently while muted. If you have the Performer, you can mute only the kick on Bohm instead: set PERF VOL to BOHM and turn down the Performer's VOL.\n\n#### Timing\n\nRumbler treats the time between kicks as one beat and spaces taps at the selected fraction of it (1/8, 1/8T, 1/16, 1/16T or 1/32). The tempo is smoothed over the last three kicks, so a single missing or extra kick doesn't throw it off. A kick arriving much earlier than expected (a flam or fill) restarts the rumble without changing the tempo, and after a long pause the next interval is taken as the new tempo. For breakdowns without a steady kick, set 'Tap timing' to 'Faderpunk clock' and the beat comes from the Faderpunk clock while it runs. A new kick always cancels the taps still pending from the previous one.\n\nWith a four-on-the-floor kick and 1/16 spacing, three taps fill the gap before the next kick; use 1/32 or more taps for denser rumbles.\n\n#### Taps CV shapes\n\nThe Taps CV button cycles the level shape across the taps: decay (white), swell (yellow), accent on odd taps (light blue) and random (deep blue). The fader sets how steep the shape is and Shift + fader sets the depth; the output stays within 0V to +5V. It returns to 0V one tap length after the last tap, on every kick, and when the rumble is switched off.\n\n#### Filter sweep\n\nOn each rumble the Filter CV output jumps by the sweep amount and glides back to 0V over the sweep time (20 ms to 2 s, Shift + fader). The button flips the direction: closing (white) starts high and falls, opening (deep blue) starts low and rises. The output is -5V to +5V; use the Groove's FX knob and attenuverter to set the resting point and depth.",
     "channels": [
       {
         "jackTitle": "Kick In",
@@ -1987,7 +1987,7 @@
     ],
     "params": [
       "Tap timing",
-      "Trigger length (ms)",
+      "Gate length (ms)",
       "Color"
     ],
     "storage": [
@@ -2004,7 +2004,7 @@
     "description": "Seven-fader ES-9 mixer over MIDI CC",
     "icon": "fader",
     "color": "SkyBlue",
-    "text": "ES9Mixer turns seven faders into a mixer for the Expert Sleepers ES-9 over MIDI CC. Each fader drives one of the ES-9's stereo-linked inputs, on CCs 0, 2, 4, 6, 64, 66 and 68 (the paired mono channel follows through the ES-9's own configuration). The CV jacks are unused.\n\n#### Faders and mute\n\nEach fader sends its channel's current CC through the selected curve (logarithmic by default, which feels like a mixer). The full fader travel is scaled to the channel's ceiling (see below), so the fader keeps its whole resolution. The button mutes the channel: its current CC is set to 0 and the button LED goes off. Press again to unmute and the fader value is sent again. The top LED shows the CC value being sent, in the channel's destination colour, and **blinks** while it is above 0 dB.\n\n#### Ceiling (Shift + Fader)\n\nAbove 0 dB the ES-9 mixer adds up to +6 dB of gain, which can clip and distort digitally. Each channel therefore has a ceiling, CC 0–127, that sets the CC its fader reaches at the top. It defaults to the '0 dB CC' setting (103). **Shift + Fader** sets the ceiling; the fader picks up once it passes the current ceiling, so nothing jumps. While Shift is held, the top LED shows the ceiling, fading with its level as in Control, in one of three colours: **blue** below -6 dB, **white** from -6 dB to 0 dB, **red** above 0 dB (clipping risk). -6 dB is taken as 24 CCs below the 0 dB CC, assuming the ES-9's +6 dB spans CC 103–127.\n\n#### Mix destinations (Shift + Button)\n\n**Shift + Button** steps that channel's CC by +16 within its block of 64 CCs, cycling through four positions, for example 2 → 18 → 34 → 50 → 2, or 66 → 82 → 98 → 114 → 66. On the ES-9 this routes the channel to another mix destination. Each channel steps on its own, so channels can go to different destinations. The previous CC keeps its last value. Channels never collide: the seven base CCs all differ modulo 16.\n\nThe destination is shown in the fader and button LED colours, chosen to stay distinct with red-green colour blindness: **white** = base CC, **yellow** = +16, **light blue** = +32, **deep blue** = +48. Each of the four colours can be changed in the settings. Holding Shift lights every button in its destination colour, muted channels included, while the top LEDs switch to showing the ceiling.\n\n#### Store state\n\nWith 'Store state' enabled, fader levels, ceilings, mutes and destinations are saved and recalled with scenes; a fader that doesn't match its stored level picks up once moved past it. Otherwise the app starts from the physical fader positions, unmuted, at the base CCs and default ceilings, and scene loads reset to that.",
+    "text": "ES9Mixer turns seven faders into a mixer for the Expert Sleepers ES-9 over MIDI CC. Each fader drives one of the ES-9's stereo-linked inputs, on CCs 0, 2, 4, 6, 64, 66 and 68 (the paired mono channel follows through the ES-9's own configuration). The CV jacks are unused.\n\n#### Faders and mute\n\nEach fader sends its channel's current CC through the selected curve (logarithmic by default, which feels like a mixer). The full fader travel is scaled to the channel's ceiling (see below), so the fader keeps its whole resolution. The button mutes the channel: its current CC fades to 0 in about 30 ms, to avoid clicks, and the button LED goes off. Press again to fade back to the fader value. Only the current destination is muted: a CC the channel was on before keeps its value. The top LED shows the CC value being sent, in the channel's destination color, and **blinks** while it is above 0 dB.\n\n#### Ceiling (Shift + Fader)\n\nAbove 0 dB the ES-9 mixer adds up to +6 dB of gain, which can clip and distort digitally. Each channel therefore has a ceiling, CC 0–127, that sets the CC its fader reaches at the top. It defaults to the '0 dB CC' setting (103). **Shift + Fader** sets the ceiling; the fader picks up once it passes the current ceiling, so nothing jumps. While Shift is held, the top LED shows the ceiling, fading with its level as in Control, in one of three colors: **blue** below -6 dB, **white** from -6 dB to 0 dB, **red** above 0 dB (clipping risk). -6 dB is taken as 24 CCs below the 0 dB CC, assuming the ES-9's +6 dB spans CC 103–127.\n\n#### Mix destinations (Shift + Button)\n\n**Shift + Button** steps that channel's CC by +16 within its block of 64 CCs, cycling through four positions, for example 2 → 18 → 34 → 50 → 2, or 66 → 82 → 98 → 114 → 66. On the ES-9 this routes the channel to another mix destination. Each channel steps on its own, so channels can go to different destinations. The previous CC keeps its last value. Channels never collide: the seven base CCs all differ modulo 16.\n\nThe destination is shown in the fader and button LED colors, chosen to stay distinct with red-green color blindness: **white** = base CC, **yellow** = +16, **light blue** = +32, **deep blue** = +48. Each of the four colors can be changed in the settings. Holding Shift lights every button in its destination color, dimmed when the channel is muted, while the top LEDs switch to showing the ceiling.\n\n#### Store state\n\nWith 'Store state' enabled, fader levels, ceilings, mutes and destinations are saved and recalled with scenes; a fader that doesn't match its stored level picks up once moved past it. Otherwise the app starts from the physical fader positions, unmuted, at the base CCs and default ceilings, and scene loads reset to that.\n\n#### CC clashes\n\nThe destinations use CCs 0-6, 16-22, 32-38, 48-54, 64-68, 80-84, 96-100 and 112-116 (even numbers only). Tesseract uses CCs 26-37, so give the ES-9 and the Dimension different MIDI channels.",
     "channels": [
       {
         "jackTitle": "Output",
@@ -2014,10 +2014,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
@@ -2029,10 +2029,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
@@ -2044,10 +2044,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
@@ -2059,10 +2059,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
@@ -2074,10 +2074,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
@@ -2089,10 +2089,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       },
@@ -2104,10 +2104,10 @@
         "faderPlusShiftTitle": "Ceiling",
         "faderPlusShiftDescription": "Sets the CC the fader reaches at the top (0-127, default 103)",
         "fnTitle": "Mute",
-        "fnDescription": "Sets the current CC to 0; press again to unmute",
+        "fnDescription": "Fades the current CC to 0; press again to unmute",
         "fnPlusShiftTitle": "Mix destination",
         "fnPlusShiftDescription": "Steps the CC by +16 within its 64-CC block",
-        "ledTop": "Current CC value in the destination colour, blinks above 0 dB",
+        "ledTop": "Current CC value in the destination color, blinks above 0 dB",
         "ledTopPlusShift": "Ceiling: blue below -6 dB, white to 0 dB, red above 0 dB",
         "ledBottom": "Unused"
       }
@@ -2117,7 +2117,7 @@
       "MIDI Channel",
       "Store state",
       "0 dB CC",
-      "Base CC color",
+      "CC +0 color",
       "CC +16 color",
       "CC +32 color",
       "CC +48 color",
@@ -2136,7 +2136,7 @@
     "description": "Dimension MK3 filter, VCA and envelopes",
     "icon": "knob-round",
     "color": "Yellow",
-    "text": "Tesseract plays the internal filter, VCA and their envelopes of a Ziqal Dimension MK3 over MIDI CC. Four faders with three layers cover all 12 parameters. It uses the CC map of Dimension firmware 6.1.1.\n\n#### Setup\n\nIn the Dimension's configuration menu, activate the VCA Envelope and the Filter, and set a MIDI channel. Set the same channel in this app. With MIDI active, the Dimension's MIDI/SYNC input no longer accepts gates and triggers, so notes have to arrive over the same MIDI cable. The filter mode (LP, BP, HP) can only be set on the module.\n\n#### Layers\n\n- **Fader** (yellow): cutoff, resonance, filter envelope depth, VCA envelope depth\n- **Shift + Fader** (blue): filter envelope attack, decay, sustain, release\n- **Hold Button + Fader** (red): VCA envelope attack, decay, sustain, release\n\nEach fader uses its own button for the VCA layer. 'Color' changes the yellow of the first layer; blue and red are fixed, so pick something you can tell apart from them.\n\n#### Taps\n\nA short tap on a button jumps to a punch value: filter fully open, resonance off, filter envelope off, VCA envelope depth off. The button dims while it is active, and a second tap returns to the fader value. Holding the button longer or moving the fader doesn't count as a tap.\n\n#### Resonance limit\n\nHigh resonance makes the Dimension's filter self-oscillate, which can get very loud. 'Max resonance' sets the CC value at the top of the fader (100 by default). A new limit applies the next time the resonance changes.\n\n#### Scenes and presets\n\nA scene stores all 12 values and the taps, and loading it sends them all. The Dimension doesn't report its own settings, so after loading a preset on the module the app's values no longer match until you move a fader or load a scene. For the same reason nothing is sent at startup unless 'Send on start' is enabled.",
+    "text": "Tesseract plays the internal filter, VCA and their envelopes of a Ziqal Dimension MK3 over MIDI CC. Four faders with three layers cover all 12 parameters. It uses the CC map of Dimension firmware 6.1.1.\n\n#### Setup\n\nIn the Dimension's configuration menu, activate the VCA Envelope and the Filter, and set a MIDI channel. Set the same channel in this app, and use another one for ES9Mixer and ES9Control: some of their CCs overlap with the Dimension's 26-37. With MIDI active, the Dimension's MIDI/SYNC input no longer accepts gates and triggers, so notes have to arrive over the same MIDI cable. The filter mode (LP, BP, HP) can only be set on the module.\n\n#### Layers\n\n- **Fader** (yellow): cutoff, resonance, filter envelope depth, VCA envelope depth\n- **Shift + Fader** (blue): filter envelope attack, decay, sustain, release\n- **Hold Button + Fader** (red): VCA envelope attack, decay, sustain, release\n\nEach fader uses its own button for the VCA layer. 'Color' changes the yellow of the first layer; blue and red are fixed, so pick something you can tell apart from them.\n\n#### Taps\n\nA short tap on a button jumps to a punch value: filter fully open, resonance off, filter envelope off, VCA envelope depth off. The button dims while it is active, and a second tap returns to the fader value. Holding the button longer or moving the fader doesn't count as a tap.\n\n#### Resonance limit\n\nHigh resonance makes the Dimension's filter self-oscillate, which can get very loud. 'Max resonance' sets the CC value at the top of the fader (100 by default). A new limit is sent right away.\n\n#### Scenes and presets\n\nA scene stores all 12 values and the taps, and loading it sends them all. The Dimension doesn't report its own settings, so after loading a preset on the module the app's values no longer match until you move a fader or load a scene. For the same reason nothing is sent at startup unless 'Send on start' is enabled.",
     "channels": [
       {
         "jackTitle": "Output",
@@ -2221,7 +2221,7 @@
     "description": "Build and drop macro with phrase cues",
     "icon": "fader",
     "color": "Red",
-    "text": "Dropzone is a one-channel macro for build-ups and drops, with colour cues that count through the phrase. The fader raises the tension on up to three MIDI CCs and the jack's CV at once, and the button drops everything back in time with the clock.\n\n#### Build\n\nThe fader moves each CC from its **Start** to its **End** value. Each CC has its own MIDI channel, so the destinations can be on different devices. The jack is a further destination: its CV output rises from 0V to +5V with the fader. End may be lower than Start to move a CC the other way. A CC with equal Start and End is switched off. To control CV destinations, send the CCs to a MIDI to CV converter.\n\n#### Drop\n\n**Tap** the button to arm the drop for the next bar line; tap again to cancel. A tap just after the bar line drops right away. **Hold** the button for 0.4 seconds to drop immediately. All CCs return to Start, the build CV returns to 0V, and the fader is ignored until you pull it to the bottom.\n\n#### Phrase cues\n\nThe button LED shows where you are in the phrase. Every cue has its own rhythm as well as its own colour:\n\n- **Dim blue**: groove\n- **Yellow, slow blink**: get ready, the bar before the build\n- **Yellow, pulsing on the beat**: build\n- **Red, flashing on the beat and faster on the last one**: last bar, tap now to drop on the 1\n- **White flash**: a new phrase starts, or you dropped\n\n**Shift + Fader** sets the phrase length to 8 (white), 16 (yellow), 32 (light blue) or 64 bars (deep blue). 'Build length' sets how many bars before the end of the phrase the build starts, at most half the phrase. If the cues don't match the music, press **Shift + Button** on the 1 to realign them to the nearest beat. A clock reset also starts a new phrase. Bars are 4/4.\n\nWithout a running clock there are no cues (very dim blue), and a tap drops immediately.\n\n#### Jack\n\nThe jack is always an output. **Build CV** (default) rises with the fader from 0V to +5V and falls back to 0V on the drop. **Drop trigger** sends a 5V trigger a 16th note before an armed drop, or at the moment of an immediate one. Patched to the FUNCTION input of an Ohm Force Bohm in Song mode, it queues the next kick, which starts with the first hit after the trigger. Cancelling an armed drop after its trigger has fired doesn't take the trigger back.",
+    "text": "Dropzone is a one-channel macro for build-ups and drops, with color cues that count through the phrase. The fader raises the tension on up to three MIDI CCs and the jack's CV at once, and the button drops everything back in time with the clock.\n\n#### Build\n\nThe fader moves each CC from its **Start** to its **End** value. Each CC has its own MIDI channel, so the destinations can be on different devices. The jack is a further destination: its CV output rises from 0V to +5V with the fader. End may be lower than Start to move a CC the other way. A CC with equal Start and End is switched off. The defaults are CCs 101 to 103, which none of ES9Mixer, ES9Control or Tesseract use unless you change theirs. To control CV destinations, send the CCs to a MIDI to CV converter.\n\n#### Drop\n\n**Tap** the button to arm the drop for the next bar line; tap again to cancel. A tap just after the bar line drops right away. **Hold** the button for 0.4 seconds to drop immediately. All CCs return to Start, the build CV returns to 0V, and the fader is ignored until you pull it to the bottom.\n\n#### Phrase cues\n\nThe button LED shows where you are in the phrase. Every cue has its own rhythm as well as its own color:\n\n- **Dim blue**: groove\n- **Yellow, slow blink**: get ready, the bar before the build\n- **Yellow, pulsing on the beat**: build\n- **Red, flashing on the beat and faster on the last one**: last bar, tap now to drop on the 1\n- **White flash**: a new phrase starts, or you dropped\n\n**Shift + Fader** sets the phrase length to 8 (white), 16 (yellow), 32 (light blue) or 64 bars (deep blue). 'Build length' sets how many bars before the end of the phrase the build starts, at most half the phrase. If the cues don't match the music, press **Shift + Button** on the 1 to realign them to the nearest beat. A clock reset also starts a new phrase. Bars are 4/4.\n\nWithout a running clock there are no cues (very dim blue), and a tap drops immediately.\n\n#### Jack\n\nThe jack is always an output. **Build CV** (default) rises with the fader from 0V to +5V and falls back to 0V on the drop. **Drop trigger** sends a 5V trigger a 16th note before an armed drop, or at the moment of an immediate one. Patched to the FUNCTION input of an Ohm Force Bohm in Song mode, it queues the next kick, which starts with the first hit after the trigger. Cancelling an armed drop after its trigger has fired doesn't take the trigger back.",
     "channels": [
       {
         "jackTitle": "Build CV / Drop trigger",
@@ -2235,21 +2235,21 @@
         "fnPlusShiftTitle": "Set the 1",
         "fnPlusShiftDescription": "Realigns the phrase to the nearest beat",
         "ledTop": "Build level",
-        "ledTopPlusShift": "Phrase length colour",
+        "ledTopPlusShift": "Phrase length color",
         "ledBottom": "Blinks white while a drop is armed, dim white until the fader is back at the bottom"
       }
     ],
     "params": [
       "CC 1 Channel",
-      "CC 1",
+      "CC 1 Number",
       "CC 1 Start",
       "CC 1 End",
       "CC 2 Channel",
-      "CC 2",
+      "CC 2 Number",
       "CC 2 Start",
       "CC 2 End",
       "CC 3 Channel",
-      "CC 3",
+      "CC 3 Number",
       "CC 3 Start",
       "CC 3 End",
       "Build length",
@@ -2267,7 +2267,7 @@
     "description": "Drum patterns: kick, snare, hi-hat, tom",
     "icon": "sequence-square",
     "color": "White",
-    "text": "Foundry plays drum patterns for one instrument: kick, snare, hi-hat or tom. Add it several times to build a kit. Every pattern has written accents and ghost notes, and the jack can put out gates whose voltage follows the velocity.\n\nThe idea of one-channel techno drum players comes from Techno Kick and Techno Hi-Hat by andreyapanov.\n\n#### Patterns\n\nThe **fader** selects one of 8 two-bar patterns for the chosen instrument. A new pattern starts on the next bar.\n\n- **Kick**: 1 four to the floor, 2 with a pickup every other bar, 3 pendulum: ghost before 2 and 4, 4 off-beat push, 5 broken, 6 3-3-2, 7 half time, 8 rolling\n- **Snare**: 1 backbeat, 2 backbeat with ghosts, 3 off-beats, 4 syncopated 16ths, 5 backbeat with answers, 6 half time, 7 clave, 8 driving\n- **Hi-hat**: 1 off-beats, 2 with pickups, 3 8ths, 4 gallop, 5 16ths, 6 16ths ducking the kick, 7 3 against 4, 8 broken\n- **Tom**: 1 last off-beat of the bar, 2 call and answer, 3 rolling 16ths, 4 3 against 4, 5 tribal, 6 3-3-2 around the kick, 7 turnaround every other bar, 8 dense\n\nThe bottom LED shows the selected pattern: white, yellow, light blue and deep blue for 1 to 4, the same colours blinking for 5 to 8. It is dim until the pattern plays.\n\n#### Dynamics\n\n**Shift + Fader** sets the velocities. At the bottom every hit has full velocity. Up to the middle, accents, normal hits and ghost notes move apart until they are as written. Above the middle, velocities also vary randomly, up to about 30 either way at the top.\n\n#### Fills\n\nA fill adds hits to the last bar of every 2, 4, 8 or 16 bars ('Fill every'), getting louder towards the end. **Hold Button + Fader** sets the density in five steps, with no fills at the bottom. **Shift + Tap** requests a fill for the next bar, also with 'Fill every' off; press again to cancel. The button blinks while a fill is requested or playing.\n\n#### Jack\n\n- **Gate**: 5V on every hit\n- **Velocity gate 5V** and **Velocity gate 10V**: the gate voltage follows the velocity, up to 5V or 10V. The softest hits still reach about 2V, so they keep triggering\n- **Accents only**: 5V on accents only\n\nMIDI always plays every hit with its velocity.\n\n#### Notes\n\nWith 'Standard note' enabled, the note follows the instrument: 36 kick, 38 snare, 42 hi-hat, 45 tom. Disable it to use 'MIDI Note'. Foundry follows the clock and assumes 4/4.\n\n#### Color\n\nThe top LED and the button show the instrument's color: white kick, yellow snare, light blue hi-hat, deep blue tom. Disable 'Standard color' to pick your own with 'Color', for example to tell two tom channels apart. The pattern colors on the bottom LED stay the same.",
+    "text": "Foundry plays drum patterns for one instrument: kick, snare, hi-hat or tom. Add it several times to build a kit. Every pattern has written accents and ghost notes, and the jack can put out gates whose voltage follows the velocity.\n\nThe idea of one-channel techno drum players comes from Techno Kick and Techno Hi-Hat by andreyapanov.\n\n#### Patterns\n\nThe **fader** selects one of 8 two-bar patterns for the chosen instrument. A new pattern starts on the next bar.\n\n- **Kick**: 1 four to the floor, 2 with a pickup every other bar, 3 pendulum: ghost before 2 and 4, 4 off-beat push, 5 broken, 6 3-3-2, 7 half time, 8 rolling\n- **Snare**: 1 backbeat, 2 backbeat with ghosts, 3 off-beats, 4 syncopated 16ths, 5 backbeat with answers, 6 half time, 7 clave, 8 driving\n- **Hi-hat**: 1 off-beats, 2 with pickups, 3 8ths, 4 gallop, 5 16ths, 6 16ths ducking the kick, 7 3 against 4, 8 broken\n- **Tom**: 1 last off-beat of the bar, 2 call and answer, 3 rolling 16ths, 4 3 against 4, 5 tribal, 6 3-3-2 around the kick, 7 turnaround every other bar, 8 dense\n\nThe bottom LED shows the selected pattern: white, yellow, light blue and deep blue for 1 to 4, the same colors blinking for 5 to 8. It is dim until the pattern plays.\n\n#### Dynamics\n\n**Shift + Fader** sets the velocities. At the bottom every hit has full velocity. Up to the middle, accents, normal hits and ghost notes move apart until they are as written: the LED turns white there. Above the middle, velocities also vary randomly, up to about 30 either way at the top.\n\n#### Fills\n\nA fill adds hits to the last bar of every 2, 4, 8 or 16 bars ('Fill every'), getting louder towards the end. **Hold Button + Fader** sets the density in five steps, with no fills at the bottom. **Shift + Tap** requests a fill for the next bar, also with 'Fill every' off; press again to cancel. A request during a fill plays another one in the next bar. The button blinks while a fill is requested or playing.\n\n#### Jack\n\n- **Gate**: 5V on every hit\n- **Velocity gate 5V** and **Velocity gate 10V**: the gate voltage follows the velocity, up to 5V or 10V. The softest hits still reach about 2V, so they keep triggering\n- **Accents only**: 5V on accents only\n\nMIDI always plays every hit with its velocity.\n\n#### Notes\n\nWith 'Default note' enabled, the note follows the instrument: 36 kick, 38 snare, 42 hi-hat, 45 tom. Disable it to use 'MIDI Note'. Foundry follows the clock and assumes 4/4.\n\n#### Color\n\n'Color' sets the button and the top LED. 'Instrument default' is white for kick, yellow for snare, light blue for hi-hat and deep blue for tom. Pick any other color to tell two tom channels apart, for example. The pattern colors on the bottom LED stay the same.",
     "channels": [
       {
         "jackTitle": "Gate",
@@ -2283,20 +2283,19 @@
         "fnPlusShiftTitle": "Fill",
         "fnPlusShiftDescription": "Plays a fill on the next bar",
         "ledTop": "Hits, brighter with velocity",
-        "ledTopPlusShift": "Dynamics in blue",
+        "ledTopPlusShift": "Dynamics in blue, white where velocities are as written",
         "ledTopPlusFn": "Fill density in red",
-        "ledBottom": "Selected pattern colour, blinking for 5 to 8, dim until it plays"
+        "ledBottom": "Selected pattern color, blinking for 5 to 8, dim until it plays"
       }
     ],
     "params": [
       "Instrument",
       "MIDI Channel",
-      "Standard note",
+      "Default note",
       "MIDI Note",
       "GATE %",
       "Fill every",
       "Jack",
-      "Standard color",
       "Color",
       "MIDI Out"
     ],
